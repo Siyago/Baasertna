@@ -61,7 +61,9 @@ export class GameRoom {
       playerCount: count,
       target: points,
       players: [player],
-      game: null
+      game: null,
+      reactions: [],
+      stats: {}
     };
     await this.save();
     return json({ roomId: this.roomId, playerId: player.id, token: player.token, status: "lobby" });
@@ -117,7 +119,8 @@ export class GameRoom {
       status: this.room.status,
       playerCount: this.room.playerCount,
       target: this.room.target,
-      players: this.room.players.map(({ id, name, bot }) => ({ id, name, bot: Boolean(bot) })),
+      players: this.room.players.map(({ id, name, bot, avatar }) => ({ id, name, bot: Boolean(bot), avatar: avatar || "♠", stats: this.room.stats?.[id] || { wins: 0, basras: 0, captures: 0 } })),
+      reactions: (this.room.reactions || []).slice(-4),
       game: this.room.game ? publicGameState(this.room.game, playerId) : null
     };
   }
@@ -151,10 +154,23 @@ export class GameRoom {
         socket.send(JSON.stringify({ type: "PONG" }));
         return;
       }
+      if (message.type === "REACTION") {
+        const allowed = ["😂", "🔥", "👏", "😮", "❤️", "يا ساتر!"];
+        if (!allowed.includes(message.value)) throw new Error("التفاعل غير متاح");
+        this.room.reactions ||= [];
+        this.room.reactions.push({ playerId, name: this.room.players[playerId]?.name || "لاعب", value: message.value });
+        this.room.reactions = this.room.reactions.slice(-8);
+        await this.save();
+        this.broadcast();
+        return;
+      }
       if (message.type === "PLAY") {
         if (this.room.status !== "playing") throw new Error("اللعبة ليست في حالة لعب");
         playCard(this.room.game, playerId, message.cardId);
-        if (this.room.game.status === "finished") this.room.status = "finished";
+        if (this.room.game.status === "finished") {
+          this.room.status = "finished";
+          this.updateStats();
+        }
         if (this.room.game.status === "playing") await this.runBots();
         if (this.room.game.status === "finished") this.room.status = "finished";
         await this.save();
@@ -200,6 +216,15 @@ export class GameRoom {
         this.broadcast();
         return;
       }
+      if (message.type === "REMATCH") {
+        if (this.room.status !== "finished") throw new Error("لا يمكن إعادة المباراة قبل انتهائها");
+        this.room.game = newGame(this.room.players.map(item => item.name), this.room.target, 0);
+        this.room.status = "playing";
+        this.room.reactions = [];
+        await this.save();
+        this.broadcast();
+        return;
+      }
       if (message.type === "NEXT_ROUND") {
         if (this.room.status !== "finished") throw new Error("الجولة الحالية لم تنتهِ");
         this.room.game = nextRound(this.room.game);
@@ -219,6 +244,20 @@ export class GameRoom {
     }
   }
 
+
+  updateStats() {
+    const game = this.room?.game;
+    if (!game?.result) return;
+    this.room.stats ||= {};
+    for (const player of game.players) {
+      const stats = this.room.stats[player.id] ||= { wins: 0, basras: 0, captures: 0 };
+      stats.basras += game.history.filter(move => move.playerId === player.id && move.basra).length;
+      stats.captures += game.history.filter(move => move.playerId === player.id && move.captured > 0).length;
+      const winner = game.result.winner;
+      const won = winner !== null && (game.result.type === "team" ? game.teams[winner]?.includes(player.id) : winner === player.id);
+      if (won) stats.wins++;
+    }
+  }
 
   async runBots() {
     if (!this.room?.game || this.room.status !== "playing") return;
