@@ -87,6 +87,15 @@ function connect() {
     try { message = JSON.parse(event.data); } catch { return; }
     if (message.type === "STATE") render(message.state);
     if (message.type === "ERROR") $("#hint").textContent = message.message;
+    if (message.type === "LEFT" || message.type === "CLOSED") {
+      const note = message.message || "غادرت الغرفة";
+      credentials = null;
+      sessionStorage.removeItem("baasertna-room");
+      socket = null;
+      $("#gameArea").classList.add("hidden");
+      $("#setup").classList.remove("hidden");
+      setStatus(note);
+    }
   });
   socket.addEventListener("open", () => {
     $("#hint").textContent = "اتصلت بالغرفة";
@@ -234,13 +243,11 @@ $("#nextRound").addEventListener("click", () => {
   if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: "NEXT_ROUND" }));
 });
 $("#leave").addEventListener("click", () => {
-  credentials = null;
-  sessionStorage.removeItem("baasertna-room");
-  if (socket) socket.close();
-  $("#gameArea").classList.add("hidden");
-  $("#setup").classList.remove("hidden");
-  $("#roomCode").value = "";
-  setStatus("");
+  if (socket?.readyState === WebSocket.OPEN) {
+    socket.send(JSON.stringify({ type: "LEAVE" }));
+  } else {
+    $("#hint").textContent = "انتظر حتى يتصل الخادم ثم حاول المغادرة";
+  }
 });
 
 const saved = sessionStorage.getItem("baasertna-room");
