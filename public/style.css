@@ -217,3 +217,26 @@ footer span { color: var(--gold); }
 .stack-card.joker-card .joker-word{font-size:7px}
 .stack-card.joker-card small{font-size:9px}
 @media(max-width:560px){.stack-card.card-face{width:42px;height:65px}.stack-card .card-center b{font-size:22px}}
+
+
+/* Match tools and enhancements */
+.game-tools,.reactions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px auto}
+.tool-button,.rematch-button{background:#432033;color:var(--cream);border:1px solid #a87952;padding:9px 14px}
+.history-panel,.settings-panel,.daily-panel{max-width:700px;margin:10px auto;padding:13px 16px;border:1px solid #947044;border-radius:14px;background:#28121fdd;color:var(--cream)}
+.history-panel h3{margin:0 0 8px;color:var(--gold-light);font:700 22px Amiri,serif}
+.history-panel ol{margin:8px 0 0;padding-right:22px;max-height:190px;overflow:auto}
+.history-panel li{padding:5px 0;color:#e9d9bd;border-bottom:1px solid #ffffff12}
+.last-move{margin:0;color:var(--gold-light);font-weight:700}
+.setting-row{display:flex;align-items:center;justify-content:space-between;gap:15px;margin:7px 0}
+.setting-row input{width:20px;height:20px;margin:0;accent-color:var(--gold)}
+.player-avatar{display:grid;place-items:center;width:30px;height:30px;margin:0 auto 4px;border-radius:50%;background:#5b293e;color:var(--gold-light);font-size:19px}
+.player-stats{font-size:10px!important;opacity:.8}
+.reactions button{min-width:42px;padding:8px 10px;background:#3d1c2d;color:var(--cream);border:1px solid #9b754b}
+.reaction-feed{min-height:23px;text-align:center;color:var(--gold-light);font-weight:700}
+.daily-panel{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;max-width:700px}
+.daily-panel strong{color:var(--gold-light)}
+.daily-panel small{color:#cdb58c}
+.round-breakdown{padding:8px 0;border-top:1px solid #a879524d}
+.round-breakdown p{margin:7px 0;color:#e9d9bd;font-size:13px}
+.fast-motion *,body.fast-motion *{animation-duration:.08s!important;transition-duration:.08s!important}
+@media(max-width:560px){.daily-panel{justify-content:center;text-align:center}.player-stats{font-size:9px!important}.history-panel{font-size:13px}}
