@@ -351,10 +351,26 @@ function render(state) {
   const scores=$("#roundScores"); scores.replaceChildren();
   if(game.players.length===4) (result?.totals||[]).forEach((total,index)=>{const line=document.createElement("p");line.textContent=`الفريق ${index+1}: ${total} نقطة`;scores.append(line);});
   else game.players.forEach(player=>{const line=document.createElement("p");line.textContent=`${player.name}: ${player.score} نقطة`;scores.append(line);});
+  const breakdown=$("#roundBreakdown"); breakdown.replaceChildren();
+  (result?.breakdown || []).forEach(item => { const line=document.createElement("p"); line.textContent=game.players[item.playerId]?.name + ": أوراق " + item.cards + " · بواسر " + item.basra + " · ميخر " + item.makhar; breakdown.append(line); });
   $("#nextRound").textContent=winner?"إغلاق النتائج":"ابدأ الجولة التالية";
+  $("#nextRound").classList.toggle("hidden",Boolean(winner));
+  $("#rematch").classList.toggle("hidden",!winner);
   $("#roundModal").classList.remove("hidden");
 }
 $("#create").addEventListener("click", createRoom);
+$("#playerName").value = localStorage.getItem("baasertna-name") || "";
+$("#playerAvatar").value = localStorage.getItem("baasertna-avatar") || "♠";
+$("#playerName").addEventListener("change", () => localStorage.setItem("baasertna-name", $("#playerName").value.trim()));
+$("#playerAvatar").addEventListener("change", () => localStorage.setItem("baasertna-avatar", $("#playerAvatar").value));
+$("#historyToggle").addEventListener("click", () => $("#historyPanel").classList.toggle("hidden"));
+$("#settingsToggle").addEventListener("click", () => $("#settingsPanel").classList.toggle("hidden"));
+$("#motionToggle").checked = localStorage.getItem("baasertna-fast") === "true";
+document.body.classList.toggle("fast-motion", $("#motionToggle").checked);
+$("#motionToggle").addEventListener("change", event => { localStorage.setItem("baasertna-fast", String(event.target.checked)); document.body.classList.toggle("fast-motion", event.target.checked); });
+$("#soundSetting").checked = soundOn;
+$("#soundSetting").addEventListener("change", event => { soundOn=event.target.checked; $("#soundToggle").textContent=soundOn?"الصوت: يعمل":"الصوت: مكتوم"; });
+document.querySelectorAll("[data-reaction]").forEach(button => button.addEventListener("click", () => { if(socket?.readyState===WebSocket.OPEN) socket.send(JSON.stringify({type:"REACTION",value:button.dataset.reaction})); }));
 $("#soundToggle").addEventListener("click", () => { soundOn=!soundOn; $("#soundToggle").textContent=soundOn?"الصوت: يعمل":"الصوت: مكتوم"; if(soundOn) playSound("card"); });
 $("#join").addEventListener("click", joinRoom);
 $("#roomCode").addEventListener("input", event => {
@@ -369,6 +385,7 @@ $("#copyCode").addEventListener("click", async () => {
     $("#hint").textContent = "انسخ رمز الغرفة يدويًا";
   }
 });
+$("#rematch").addEventListener("click", () => { if(socket?.readyState===WebSocket.OPEN) { $("#roundModal").classList.add("hidden"); socket.send(JSON.stringify({type:"REMATCH"})); } });
 $("#nextRound").addEventListener("click", () => {
   if (latestState?.game?.result?.winner !== null && latestState?.game?.result?.winner !== undefined) { $("#roundModal").classList.add("hidden"); return; }
   if (socket?.readyState === WebSocket.OPEN) { $("#roundModal").classList.add("hidden"); socket.send(JSON.stringify({ type: "NEXT_ROUND" })); }
