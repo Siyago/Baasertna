@@ -117,7 +117,7 @@ export class GameRoom {
       status: this.room.status,
       playerCount: this.room.playerCount,
       target: this.room.target,
-      players: this.room.players.map(({ id, name }) => ({ id, name })),
+      players: this.room.players.map(({ id, name, bot }) => ({ id, name, bot: Boolean(bot) })),
       game: this.room.game ? publicGameState(this.room.game, playerId) : null
     };
   }
@@ -155,12 +155,31 @@ export class GameRoom {
         if (this.room.status !== "playing") throw new Error("اللعبة ليست في حالة لعب");
         playCard(this.room.game, playerId, message.cardId);
         if (this.room.game.status === "finished") this.room.status = "finished";
+        if (this.room.game.status === "playing") await this.runBots();
+        if (this.room.game.status === "finished") this.room.status = "finished";
         await this.save();
         this.broadcast();
         return;
       }
       if (message.type === "LEAVE") {
-        if (this.room.status !== "lobby") throw new Error("لا يمكن مغادرة الغرفة بعد بدء اللعب");
+        if (this.room.status !== "lobby") {
+          const leaving = this.room.players.find(item => item.id === playerId);
+          if (!leaving) throw new Error("اللاعب غير موجود");
+          leaving.bot = true;
+          leaving.token = null;
+          leaving.name = "الذكاء الاصطناعي";
+          if (this.room.game?.players[playerId]) this.room.game.players[playerId].name = leaving.name;
+          for (const [client, connectedId] of this.sockets) {
+            if (connectedId === playerId) {
+              try { client.send(JSON.stringify({ type: "LEFT", message: "استلم الذكاء الاصطناعي مقعدك" })); client.close(); } catch {}
+              this.sockets.delete(client);
+            }
+          }
+          if (this.room.status === "playing") await this.runBots();
+          await this.save();
+          this.broadcast();
+          return;
+        }
         if (playerId === 0) {
           for (const [client] of this.sockets) {
             try { client.send(JSON.stringify({ type: "CLOSED", message: "أغلق منشئ الغرفة الجلسة" })); client.close(); } catch {}
@@ -184,7 +203,12 @@ export class GameRoom {
       if (message.type === "NEXT_ROUND") {
         if (this.room.status !== "finished") throw new Error("الجولة الحالية لم تنتهِ");
         this.room.game = nextRound(this.room.game);
+        for (const player of this.room.players) {
+          if (player.bot) this.room.game.players[player.id].name = "الذكاء الاصطناعي";
+        }
         this.room.status = "playing";
+        await this.runBots();
+        if (this.room.game.status === "finished") this.room.status = "finished";
         await this.save();
         this.broadcast();
         return;
@@ -193,6 +217,30 @@ export class GameRoom {
     } catch (error) {
       socket.send(JSON.stringify({ type: "ERROR", message: error.message || "تعذر تنفيذ الحركة" }));
     }
+  }
+
+
+  async runBots() {
+    if (!this.room?.game || this.room.status !== "playing") return;
+    let moves = 0;
+    while (this.room.game.status === "playing" && moves < 40) {
+      const game = this.room.game;
+      const playerId = game.turn;
+      if (!this.room.players[playerId]?.bot) break;
+      const hand = game.players[playerId].hand;
+      if (!hand.length) break;
+      const top = game.table.at(-1);
+      let choice = top ? hand.find(card => card.rank === top.rank) : null;
+      if (!choice) choice = hand.find(card => card.rank === "J");
+      if (!choice) {
+        const random = new Uint32Array(1);
+        crypto.getRandomValues(random);
+        choice = hand[random[0] % hand.length];
+      }
+      playCard(game, playerId, choice.id);
+      moves++;
+    }
+    if (this.room.game.status === "finished") this.room.status = "finished";
   }
 
   broadcast() {
