@@ -173,7 +173,7 @@ export class GameRoom {
           this.updateStats();
         }
         if (this.room.game.status === "playing") await this.runBots();
-        if (this.room.game.status === "finished") this.room.status = "finished";
+        if (this.room.game.status === "finished") { this.room.status = "finished"; this.updateStats(); }
         await this.save();
         this.broadcast();
         return;
@@ -234,7 +234,7 @@ export class GameRoom {
         }
         this.room.status = "playing";
         await this.runBots();
-        if (this.room.game.status === "finished") this.room.status = "finished";
+        if (this.room.game.status === "finished") { this.room.status = "finished"; this.updateStats(); }
         await this.save();
         this.broadcast();
         return;
@@ -248,7 +248,8 @@ export class GameRoom {
 
   updateStats() {
     const game = this.room?.game;
-    if (!game?.result) return;
+    if (!game?.result || game.statsRecorded) return;
+    game.statsRecorded = true;
     this.room.stats ||= {};
     for (const player of game.players) {
       const stats = this.room.stats[player.id] ||= { wins: 0, basras: 0, captures: 0 };
