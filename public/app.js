@@ -1,33 +1,107 @@
+function cardElement(tag, className, text) {
+  const node=document.createElement(tag);
+  if(className) node.className=className;
+  if(text!==undefined) node.textContent=text;
+  return node;
+}
+function courtFigure(rank, suit) {
+  const figure=cardElement("span","court-figure "+(rank==="Q"?"queen":rank==="K"?"king":"jack"));
+  const crown=cardElement("span","court-crown",rank==="Q"?"♕":rank==="K"?"♛":"♔");
+  const head=cardElement("span","court-head");
+  const hair=cardElement("span","court-hair");
+  const face=cardElement("span","court-face");
+  const eyes=cardElement("span","court-eyes","• •");
+  const nose=cardElement("span","court-nose");
+  const beard=cardElement("span","court-beard");
+  face.append(eyes,nose);
+  if(rank==="K") face.append(beard);
+  head.append(hair,face);
+  const collar=cardElement("span","court-collar");
+  const body=cardElement("span","court-body");
+  const jewel=cardElement("span","court-jewel",suit);
+  body.append(collar,jewel);
+  figure.append(crown,head,body);
+  return figure;
+}
 function fillCardFace(root, card) {
   root.classList.add("card-face");
   if (card.rank === "JOKER") {
     root.classList.add("joker-card");
-    const word=document.createElement("span"); word.className="joker-word"; word.textContent="JOKER";
-    const star=document.createElement("span"); star.className="joker-star"; star.textContent="★";
-    const arabic=document.createElement("small"); arabic.textContent="جوكر";
-    root.append(word,star,arabic); return;
+    const word=cardElement("span","joker-word","JOKER");
+    const art=cardElement("span","joker-art");
+    const hat=cardElement("span","joker-hat","♠");
+    const face=cardElement("span","joker-face");
+    face.append(cardElement("i","joker-eyes","•  •"),cardElement("i","joker-smile","⌣"));
+    const collar=cardElement("span","joker-collar","✦");
+    art.append(hat,face,collar);
+    const arabic=cardElement("small","joker-label","جوكر");
+    root.append(word,art,arabic); return;
   }
-  const corner=(bottom=false)=>{const el=document.createElement("span");el.className="card-corner"+(bottom?" bottom":"");const rank=document.createElement("b");rank.textContent=card.rank;const suit=document.createElement("i");suit.textContent=card.suit;el.append(rank,suit);return el;};
-  const center=document.createElement("span"); center.className="card-center";
-  const pip=document.createElement("b"); pip.textContent=card.suit;
-  const flourish=document.createElement("small"); flourish.textContent=card.rank==="A"?"✦":card.rank==="J"?"♜":card.rank==="Q"?"❧":card.rank==="K"?"♛":card.rank;
-  center.append(flourish,pip);
+  const corner=(bottom=false)=>{const el=cardElement("span","card-corner"+(bottom?" bottom":""));const rank=cardElement("b","",card.rank);const suit=cardElement("i","",card.suit);el.append(rank,suit);return el;};
   if(card.suit==="♦"||card.suit==="♥") root.classList.add("red");
-  if(["J","Q","K"].includes(card.rank)) root.classList.add("court-card");
+  if(["J","Q","K"].includes(card.rank)) {
+    root.classList.add("court-card");
+    const center=cardElement("span","card-center court-center");
+    const upper=courtFigure(card.rank,card.suit);
+    const lower=courtFigure(card.rank,card.suit); lower.classList.add("inverted");
+    center.append(upper,cardElement("span","court-divider"),lower);
+    root.append(corner(),center,corner(true));
+    return;
+  }
+  const center=cardElement("span","card-center");
+  const pip=cardElement("b","",card.suit);
+  const flourish=cardElement("small","",card.rank==="A"?"✦":card.rank);
+  center.append(flourish,pip);
   root.append(corner(),center,corner(true));
 }
 
 let soundOn = false;
 let audioContext = null;
 let lastSoundHistory = 0;
+function noiseBurst(start, duration, volume, frequency, sweep=0) {
+  const length=Math.max(1,Math.floor(audioContext.sampleRate*duration));
+  const buffer=audioContext.createBuffer(1,length,audioContext.sampleRate);
+  const data=buffer.getChannelData(0);
+  for(let i=0;i<length;i++) data[i]=(Math.random()*2-1)*(1-i/length*.35);
+  const source=audioContext.createBufferSource(); source.buffer=buffer;
+  const filter=audioContext.createBiquadFilter(); filter.type="bandpass";
+  filter.frequency.setValueAtTime(frequency,start);
+  filter.frequency.linearRampToValueAtTime(Math.max(100,frequency+sweep),start+duration);
+  filter.Q.value=.65;
+  const gain=audioContext.createGain(); gain.gain.setValueAtTime(.0001,start);
+  gain.gain.linearRampToValueAtTime(volume,start+.025);
+  gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+  source.connect(filter).connect(gain).connect(audioContext.destination);
+  source.start(start); source.stop(start+duration);
+}
+function softTap(start, frequency=150, volume=.11) {
+  const osc=audioContext.createOscillator(), gain=audioContext.createGain();
+  osc.type="triangle"; osc.frequency.setValueAtTime(frequency,start);
+  osc.frequency.exponentialRampToValueAtTime(65,start+.09);
+  gain.gain.setValueAtTime(volume,start); gain.gain.exponentialRampToValueAtTime(.0001,start+.12);
+  osc.connect(gain).connect(audioContext.destination); osc.start(start); osc.stop(start+.13);
+}
 function playSound(kind) {
   if (!soundOn) return;
   try {
     audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
     if (audioContext.state === "suspended") audioContext.resume();
-    const frequencies = kind === "capture" ? [520,660,780] : kind === "basra" ? [660,880,1100] : [440];
-    const now = audioContext.currentTime;
-    frequencies.forEach((hz,i) => { const osc=audioContext.createOscillator(); const gain=audioContext.createGain(); osc.type="sine"; osc.frequency.value=hz; gain.gain.setValueAtTime(.055,now+i*.07); gain.gain.exponentialRampToValueAtTime(.001,now+i*.07+.15); osc.connect(gain).connect(audioContext.destination); osc.start(now+i*.07); osc.stop(now+i*.07+.16); });
+    const now=audioContext.currentTime+.015;
+    if(kind==="capture") {
+      // A short, layered paper shuffle: several card slides, edge flicks, then a soft stack landing.
+      noiseBurst(now,.34,.13,1050,-560);
+      noiseBurst(now+.07,.28,.095,1550,-850);
+      noiseBurst(now+.16,.25,.075,850,-420);
+      noiseBurst(now+.25,.18,.055,1900,-1100);
+      [0,.09,.19,.29].forEach((offset,i)=>softTap(now+offset,205-i*22,.045));
+      softTap(now+.43,112,.13);
+    } else if(kind==="basra") {
+      noiseBurst(now,.22,.075,1250,500);
+      [660,880,1100].forEach((hz,i)=>{const osc=audioContext.createOscillator(),gain=audioContext.createGain();osc.type="sine";osc.frequency.value=hz;gain.gain.setValueAtTime(.0001,now+i*.1);gain.gain.linearRampToValueAtTime(.045,now+i*.1+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+i*.1+.28);osc.connect(gain).connect(audioContext.destination);osc.start(now+i*.1);osc.stop(now+i*.1+.3);});
+    } else {
+      noiseBurst(now,.13,.045,1700,-900);
+      softTap(now+.015,240,.035);
+    }
   } catch {}
 }
 
@@ -220,7 +294,7 @@ function renderHand(game) {
 function render(state) {
   latestState = state;
   const game = state.game;
-  if (game && game.history?.length > lastSoundHistory) { const move=game.history.at(-1); playSound(move?.basra ? "basra" : move?.captured ? "capture" : "card"); }
+  if (game && game.history?.length > lastSoundHistory) { const move=game.history.at(-1); playSound(move?.basra ? "basra" : move?.captured > 0 ? "capture" : "card"); }
   lastSoundHistory = game?.history?.length || 0;
   renderPlayers(state, game);
   if (state.status === "lobby") {
