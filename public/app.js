@@ -1,3 +1,249 @@
-const $=s=>document.querySelector(s);
-$("#start").addEventListener("click",()=>{const name=$("#playerName").value.trim();if(!name){$("#playerName").focus();return}const count=Number($("#playerCount").value);const names=Array.from({length:count},(_,i)=>i===0?name:"لاعب "+(i+1));$("#setup").classList.add("hidden");$("#table").classList.remove("hidden");$("#turn").textContent="دور "+names[0];$("#hint").textContent="هذه معاينة للطاولة؛ اللعب الجماعي قيد التطوير.";$("#hand").innerHTML=["A♠","10♦","J♥","7♣"].map((c,i)=>'<button type="button" aria-label="ورقة '+c+'">'+c+'</button>').join("");$("#pile").innerHTML='<span class="back">باصرتنا!</span>';});
-fetch("/api/health").then(r=>r.json()).then(d=>{if(!d.ok)console.warn("API unavailable")}).catch(()=>{});
+const $ = selector => document.querySelector(selector);
+const alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+let socket = null;
+let credentials = null;
+let latestState = null;
+
+function makeRoomCode() {
+  const bytes = new Uint8Array(6);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, value => alphabet[value % alphabet.length]).join("");
+}
+
+function setStatus(message, isError = false) {
+  const node = $("#setupStatus");
+  node.textContent = message;
+  node.classList.toggle("error", isError);
+}
+
+async function requestRoom(code, body) {
+  const response = await fetch("/room/" + encodeURIComponent(code), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || "تعذر تنفيذ الطلب");
+  return data;
+}
+
+function saveCredentials(data) {
+  credentials = { roomId: data.roomId, playerId: data.playerId, token: data.token };
+  sessionStorage.setItem("baasertna-room", JSON.stringify(credentials));
+  connect();
+}
+
+async function createRoom() {
+  const name = $("#playerName").value.trim();
+  if (!name) return setStatus("اكتب اسمك أولًا", true);
+  const code = makeRoomCode();
+  try {
+    setStatus("جاري إنشاء الغرفة...");
+    const data = await requestRoom(code, {
+      action: "create",
+      name,
+      playerCount: Number($("#playerCount").value),
+      target: Number($("#target").value)
+    });
+    saveCredentials(data);
+    showGame(code);
+  } catch (error) {
+    setStatus(error.message, true);
+  }
+}
+
+async function joinRoom() {
+  const name = $("#playerName").value.trim();
+  const code = $("#roomCode").value.trim().toUpperCase();
+  if (!name) return setStatus("اكتب اسمك أولًا", true);
+  if (!code) return setStatus("اكتب رمز الغرفة", true);
+  try {
+    setStatus("جاري الانضمام...");
+    const data = await requestRoom(code, { action: "join", name });
+    saveCredentials(data);
+    showGame(code);
+  } catch (error) {
+    setStatus(error.message, true);
+  }
+}
+
+function showGame(code) {
+  $("#setup").classList.add("hidden");
+  $("#gameArea").classList.remove("hidden");
+  $("#roomLabel").textContent = code;
+}
+
+function connect() {
+  if (!credentials) return;
+  if (socket) socket.close();
+  const protocol = location.protocol === "https:" ? "wss:" : "ws:";
+  const query = new URLSearchParams({
+    playerId: String(credentials.playerId),
+    token: credentials.token
+  });
+  socket = new WebSocket(`${protocol}//${location.host}/room/${encodeURIComponent(credentials.roomId)}?${query}`);
+  socket.addEventListener("message", event => {
+    let message;
+    try { message = JSON.parse(event.data); } catch { return; }
+    if (message.type === "STATE") render(message.state);
+    if (message.type === "ERROR") $("#hint").textContent = message.message;
+  });
+  socket.addEventListener("open", () => {
+    $("#hint").textContent = "اتصلت بالغرفة";
+  });
+  socket.addEventListener("close", () => {
+    if (credentials) $("#hint").textContent = "انقطع الاتصال. حدّث الصفحة لإعادة الاتصال.";
+  });
+  socket.addEventListener("error", () => {
+    $("#hint").textContent = "تعذر الاتصال بالغرفة";
+  });
+}
+
+function cardLabel(card) {
+  if (!card || card.hidden) return "؟";
+  return card.rank === "JOKER" ? "جوكر" : card.rank + card.suit;
+}
+
+function isRed(card) {
+  return card && (card.suit === "♦" || card.suit === "♥");
+}
+
+function renderPlayers(state, game) {
+  const root = $("#players");
+  root.replaceChildren();
+  for (const player of state.players) {
+    const gamePlayer = game?.players?.[player.id];
+    const item = document.createElement("div");
+    item.className = "player-chip" + (game && game.turn === player.id && game.status === "playing" ? " active" : "");
+    const name = document.createElement("strong");
+    name.textContent = player.name + (player.id === credentials.playerId ? " (أنت)" : "");
+    const detail = document.createElement("small");
+    detail.textContent = gamePlayer
+      ? `${gamePlayer.score} نقطة · ${gamePlayer.hand.length} أوراق`
+      : "بانتظار بدء اللعب";
+    item.append(name, detail);
+    root.append(item);
+  }
+}
+
+function renderPile(game) {
+  const root = $("#pile");
+  root.replaceChildren();
+  const pile = game.table || [];
+  if (!pile.length) {
+    const empty = document.createElement("span");
+    empty.className = "empty-pile";
+    empty.textContent = "الأرض فاضية";
+    root.append(empty);
+    return;
+  }
+  const hiddenCount = pile[0]?.hiddenCount || 0;
+  if (hiddenCount) {
+    const backs = document.createElement("span");
+    backs.className = "stack-count";
+    backs.textContent = `+${hiddenCount}`;
+    root.append(backs);
+  }
+  const top = pile[pile.length - 1];
+  const face = document.createElement("div");
+  face.className = "playing-card" + (isRed(top) ? " red" : "");
+  face.textContent = cardLabel(top);
+  root.append(face);
+}
+
+function renderHand(game) {
+  const root = $("#hand");
+  root.replaceChildren();
+  const me = game.players[credentials.playerId];
+  if (!me) return;
+  const myTurn = game.status === "playing" && game.turn === credentials.playerId;
+  for (const card of me.hand) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "hand-card" + (isRed(card) ? " red" : "");
+    button.textContent = cardLabel(card);
+    button.disabled = !myTurn;
+    button.addEventListener("click", () => {
+      if (socket?.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({ type: "PLAY", cardId: card.id }));
+      }
+    });
+    root.append(button);
+  }
+}
+
+function render(state) {
+  latestState = state;
+  const game = state.game;
+  renderPlayers(state, game);
+  if (state.status === "lobby") {
+    $("#round").textContent = "الغرفة جاهزة";
+    $("#turn").textContent = `${state.players.length} من ${state.playerCount} لاعبين`;
+    $("#pile").innerHTML = '<span class="back">باصرتنا!</span>';
+    $("#hand").replaceChildren();
+    $("#hint").textContent = `أرسل رمز الغرفة لأصدقائك. ننتظر ${state.playerCount - state.players.length} لاعب.`;
+    $("#nextRound").classList.add("hidden");
+    return;
+  }
+
+  $("#round").textContent = `الجولة ${game.round}`;
+  const current = game.players[game.turn];
+  $("#turn").textContent = game.status === "playing" ? `الدور: ${current?.name || "—"}` : "انتهت الجولة";
+  renderPile(game);
+  renderHand(game);
+
+  if (game.status === "playing") {
+    $("#hint").textContent = game.turn === credentials.playerId ? "دورك! اختر ورقة من يدك." : `بانتظار ${current?.name || "اللاعب"}...`;
+    $("#nextRound").classList.add("hidden");
+  } else {
+    const result = game.result;
+    if (result?.winner !== null && result?.winner !== undefined) {
+      const winner = result.type === "team"
+        ? `الفريق ${result.winner + 1}`
+        : game.players[result.winner]?.name;
+      $("#hint").textContent = `انتهى التحدي! الفائز: ${winner}`;
+      $("#nextRound").classList.add("hidden");
+    } else {
+      $("#hint").textContent = "انتهت الجولة. تم احتساب النقاط؛ تقدرون تبدأون الجولة التالية.";
+      $("#nextRound").classList.remove("hidden");
+    }
+  }
+}
+
+$("#create").addEventListener("click", createRoom);
+$("#join").addEventListener("click", joinRoom);
+$("#roomCode").addEventListener("input", event => {
+  event.target.value = event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+});
+$("#copyCode").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText($("#roomLabel").textContent);
+    $("#copyCode").textContent = "تم النسخ";
+    setTimeout(() => { $("#copyCode").textContent = "نسخ الرمز"; }, 1400);
+  } catch {
+    $("#hint").textContent = "انسخ رمز الغرفة يدويًا";
+  }
+});
+$("#nextRound").addEventListener("click", () => {
+  if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: "NEXT_ROUND" }));
+});
+$("#leave").addEventListener("click", () => {
+  credentials = null;
+  sessionStorage.removeItem("baasertna-room");
+  if (socket) socket.close();
+  $("#gameArea").classList.add("hidden");
+  $("#setup").classList.remove("hidden");
+  $("#roomCode").value = "";
+  setStatus("");
+});
+
+const saved = sessionStorage.getItem("baasertna-room");
+if (saved) {
+  try {
+    credentials = JSON.parse(saved);
+    showGame(credentials.roomId);
+    connect();
+  } catch {
+    sessionStorage.removeItem("baasertna-room");
+  }
+}
