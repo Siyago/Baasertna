@@ -245,8 +245,11 @@ export class GameRoom {
       if (message.type === "REMATCH") {
         if (this.room.status !== "finished") throw new Error("لا يمكن إعادة المباراة قبل انتهائها");
         this.room.game = newGame(this.room.players.map(item => item.name), this.room.target, 0);
+        for (const player of this.room.players) if (player.bot) this.room.game.players[player.id].name = "الذكاء الاصطناعي";
         this.room.status = "playing";
         this.room.reactions = [];
+        await this.runBots();
+        if (this.room.game.status === "finished") { this.room.status = "finished"; this.updateStats(); }
         await this.save();
         this.broadcast();
         return;
