@@ -1,63 +1,173 @@
-export const SUITS = ["♦","♥","♣","♠"];
+export const SUITS = ["♦", "♥", "♣", "♠"];
+export const RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
+
 export function makeDeck() {
   const deck = [];
-  for (const suit of SUITS) for (const rank of ["A","2","3","4","5","6","7","8","9","10","J","Q","K"]) deck.push({rank,suit,id:rank+suit});
-  deck.push({rank:"JOKER",suit:"★",id:"JOKER-1"},{rank:"JOKER",suit:"★",id:"JOKER-2"});
+  for (const suit of SUITS) {
+    for (const rank of RANKS) deck.push({ rank, suit, id: rank + suit });
+  }
+  deck.push(
+    { rank: "JOKER", suit: "★", id: "JOKER-1" },
+    { rank: "JOKER", suit: "★", id: "JOKER-2" }
+  );
   return deck;
 }
-export function shuffle(cards, random=Math.random) {
-  const a=[...cards];
-  for(let i=a.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
-  return a;
+
+// Uses cryptographically secure random bytes and rejection sampling to avoid modulo bias.
+function secureIndex(maxExclusive) {
+  if (!globalThis.crypto?.getRandomValues) throw new Error("مصدر العشوائية الآمن غير متاح");
+  const limit = Math.floor(0x100000000 / maxExclusive) * maxExclusive;
+  const value = new Uint32Array(1);
+  do {
+    globalThis.crypto.getRandomValues(value);
+  } while (value[0] >= limit);
+  return value[0] % maxExclusive;
 }
+
+export function shuffle(cards, randomIndex = secureIndex) {
+  const result = [...cards];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = randomIndex(i + 1);
+    if (!Number.isInteger(j) || j < 0 || j > i) throw new Error("مصدر الخلط أعاد قيمة غير صالحة");
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
 export function cardPoints(card) {
-  if(card.rank==="JOKER") return 10;
-  if(card.rank==="A"||card.rank==="J") return 1;
-  if(card.rank==="10"&&card.suit==="♦") return 3;
-  if(card.rank==="2"&&card.suit==="♣") return 2;
+  if (card.rank === "JOKER") return 10;
+  if (card.rank === "A" || card.rank === "J") return 1;
+  if (card.rank === "10" && card.suit === "♦") return 3;
+  if (card.rank === "2" && card.suit === "♣") return 2;
   return 0;
 }
-export function scoreCapture(cards, basra=false, jokerBasra=false, makhar=false) {
-  return cards.reduce((n,c)=>n+cardPoints(c),0)+(basra?(jokerBasra?100:10):0)+(makhar?3:0);
+
+export function scoreCapture(cards, basra = false, jokerBasra = false, makhar = false) {
+  return cards.reduce((total, card) => total + cardPoints(card), 0)
+    + (basra ? (jokerBasra ? 100 : 10) : 0)
+    + (makhar ? 3 : 0);
 }
-export function newGame(playerNames, target=100) {
-  if(![2,3,4].includes(playerNames.length)) throw new Error("عدد اللاعبين يجب أن يكون 2 أو 3 أو 4");
-  const teams=playerNames.length===4?[[0,2],[1,3]]:playerNames.map((_,i)=>[i]);
-  const deck=shuffle(makeDeck());
-  const players=playerNames.map((name,index)=>({id:index,name,hand:[],captured:[],score:0,team:teams.findIndex(t=>t.includes(index))}));
-  const table=deck.splice(0,6);
-  for(const p of players) p.hand=deck.splice(0,4);
-  return {players,teams,deck,table,turn:0,lastTaker:null,target,round:1,history:[],status:"playing"};
+
+function makePlayers(names, teams, previousScores = []) {
+  return names.map((name, id) => ({
+    id,
+    name,
+    hand: [],
+    captured: [],
+    score: previousScores[id] || 0,
+    team: teams.findIndex(team => team.includes(id))
+  }));
 }
-export function playCard(game, playerId, cardId) {
-  if(game.status!=="playing") throw new Error("الجولة غير نشطة");
-  const player=game.players[game.turn];
-  if(player.id!==playerId) throw new Error("ليس دور هذا اللاعب");
-  const at=player.hand.findIndex(c=>c.id===cardId);
-  if(at<0) throw new Error("الورقة غير موجودة بيد اللاعب");
-  const [card]=player.hand.splice(at,1);
-  let captured=[];
-  const top=game.table.at(-1);
-  if(card.rank==="J" && game.table.length) captured=game.table.splice(0);
-  else if(game.table.length && (card.rank===top.rank)) captured=game.table.splice(0);
-  let basra=false, jokerBasra=false;
-  if(captured.length===1 && captured[0].id===top?.id) {
-    basra=true; jokerBasra=top.rank==="JOKER";
+
+export function newGame(playerNames, target = 100, dealerIndex = 0, previousScores = [], round = 1) {
+  if (![2, 3, 4].includes(playerNames.length)) throw new Error("عدد اللاعبين يجب أن يكون 2 أو 3 أو 4");
+  if (!playerNames.every(name => typeof name === "string" && name.trim())) throw new Error("أسماء اللاعبين مطلوبة");
+  if (![100, 200, 300, 400, 500].includes(Number(target))) throw new Error("هدف التحدي غير صالح");
+  const teams = playerNames.length === 4 ? [[0, 2], [1, 3]] : playerNames.map((_, index) => [index]);
+  const deck = shuffle(makeDeck());
+  const players = makePlayers(playerNames, teams, previousScores);
+  const table = deck.splice(0, 6);
+  for (const player of players) player.hand = deck.splice(0, 4);
+  const dealer = ((dealerIndex % players.length) + players.length) % players.length;
+  return {
+    players, teams, deck, table, turn: (dealer + 1) % players.length,
+    dealerIndex: dealer, lastTaker: null, lastPlayer: null,
+    target: Number(target), round, history: [], status: "playing",
+    result: null, unclaimedTable: []
+  };
+}
+
+function finishRound(game) {
+  if (game.table.length && game.lastTaker !== null) {
+    const remaining = game.table.splice(0);
+    const taker = game.players[game.lastTaker];
+    taker.captured.push(...remaining);
+    taker.score += scoreCapture(remaining, false, false, true);
+  } else if (game.table.length) {
+    // No player captured during the round; retain these cards explicitly rather than silently losing them.
+    game.unclaimedTable = game.table.splice(0);
   }
-  if(captured.length){player.captured.push(...captured);player.score+=scoreCapture(captured,basra,jokerBasra);game.lastTaker=player.id;}
-  else game.table.push(card);
-  game.history.push({playerId,card,captured:captured.length,basra,jokerBasra});
-  game.turn=(game.turn+1)%game.players.length;
-  if(game.players.every(p=>p.hand.length===0)) {
-    if(game.deck.length) {
-      for(const p of game.players) p.hand=game.deck.splice(0,4);
+
+  const totals = game.teams.map(team => team.reduce((sum, id) => sum + game.players[id].score, 0));
+  const winnerTeam = totals.findIndex(total => total >= game.target);
+  const winnerPlayer = game.teams.length === game.players.length
+    ? game.players.findIndex(player => player.score >= game.target)
+    : -1;
+  game.status = "finished";
+  game.result = winnerTeam >= 0
+    ? { type: game.players.length === 4 ? "team" : "player", winner: game.players.length === 4 ? winnerTeam : game.teams[winnerTeam][0], totals }
+    : winnerPlayer >= 0
+      ? { type: "player", winner: winnerPlayer, totals }
+      : { type: "round", winner: null, totals };
+}
+
+export function playCard(game, playerId, cardId) {
+  if (game.status !== "playing") throw new Error("الجولة غير نشطة");
+  const player = game.players[game.turn];
+  if (!player || player.id !== playerId) throw new Error("ليس دور هذا اللاعب");
+  const handIndex = player.hand.findIndex(card => card.id === cardId);
+  if (handIndex < 0) throw new Error("الورقة غير موجودة بيد اللاعب");
+
+  const [played] = player.hand.splice(handIndex, 1);
+  const previousTable = [...game.table];
+  const top = previousTable.at(-1);
+  const matches = Boolean(top && played.rank === top.rank);
+  let captured = [];
+
+  if (previousTable.length && (played.rank === "J" || matches)) {
+    captured = [...previousTable, played];
+    game.table = [];
+  } else {
+    game.table.push(played);
+  }
+
+  const basra = matches && previousTable.length === 1;
+  const jokerBasra = basra && top.rank === "JOKER";
+  if (captured.length) {
+    player.captured.push(...captured);
+    player.score += scoreCapture(captured, basra, jokerBasra);
+    game.lastTaker = player.id;
+  }
+
+  game.lastPlayer = player.id;
+  game.history.push({
+    playerId, card: played, captured: captured.length,
+    basra, jokerBasra, tableCountBefore: previousTable.length
+  });
+  game.turn = (game.turn + 1) % game.players.length;
+
+  if (game.players.every(current => current.hand.length === 0)) {
+    if (game.deck.length) {
+      for (const current of game.players) current.hand = game.deck.splice(0, 4);
     } else {
-      if(game.table.length && game.lastTaker!==null) {
-        const winner=game.players[game.lastTaker]; winner.captured.push(...game.table);
-        winner.score+=scoreCapture(game.table,false,false,true); game.table=[];
-      }
-      game.status="finished";
+      finishRound(game);
     }
   }
   return game;
+}
+
+export function nextRound(game) {
+  if (game.status !== "finished") throw new Error("لا يمكن بدء جولة جديدة قبل انتهاء الحالية");
+  if (game.result?.winner !== null) throw new Error("انتهى التحدي بالفعل");
+  const nextDealer = (game.dealerIndex + 1) % game.players.length;
+  return newGame(
+    game.players.map(player => player.name),
+    game.target,
+    nextDealer,
+    game.players.map(player => player.score),
+    game.round + 1
+  );
+}
+
+export function publicGameState(game, viewerId) {
+  return {
+    ...game,
+    deck: undefined,
+    players: game.players.map(player => ({
+      ...player,
+      hand: player.id === viewerId ? player.hand : player.hand.map(() => ({ hidden: true }))
+    })),
+    table: game.table.length ? [{ hiddenCount: game.table.length - 1 }, game.table.at(-1)] : [],
+    unclaimedTable: game.unclaimedTable.length
+  };
 }
