@@ -386,7 +386,7 @@ $("#motionToggle").addEventListener("change", event => { localStorage.setItem("b
 $("#soundSetting").checked = soundOn;
 $("#soundSetting").addEventListener("change", event => { soundOn=event.target.checked; $("#soundToggle").textContent=soundOn?"الصوت: يعمل":"الصوت: مكتوم"; });
 document.querySelectorAll("[data-reaction]").forEach(button => button.addEventListener("click", () => { if(socket?.readyState===WebSocket.OPEN) socket.send(JSON.stringify({type:"REACTION",value:button.dataset.reaction})); }));
-$("#soundToggle").addEventListener("click", () => { soundOn=!soundOn; $("#soundToggle").textContent=soundOn?"الصوت: يعمل":"الصوت: مكتوم"; if(soundOn) playSound("card"); });
+$("#soundToggle").addEventListener("click", () => { soundOn=!soundOn; $("#soundToggle").textContent=soundOn?"الصوت: يعمل":"الصوت: مكتوم"; $("#soundSetting").checked=soundOn; if(soundOn) playSound("card"); });
 $("#join").addEventListener("click", joinRoom);
 $("#watch").addEventListener("click", watchRoom);
 $("#roomCode").addEventListener("input", event => {
