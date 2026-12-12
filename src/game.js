@@ -74,7 +74,7 @@ export function newGame(playerNames, target = 100, dealerIndex = 0, previousScor
     players, teams, deck, table, turn: (dealer + 1) % players.length,
     dealerIndex: dealer, lastTaker: null, lastPlayer: null,
     target: Number(target), round, history: [], status: "playing",
-    result: null, unclaimedTable: []
+    result: null, unclaimedTable: [], roundStartingScores: players.map(player => player.score)
   };
 }
 
@@ -92,7 +92,8 @@ function finishRound(game) {
   const breakdown = game.players.map(player => {
     const cards = player.captured.reduce((sum, card) => sum + cardPoints(card), 0);
     const basra = game.history.filter(move => move.playerId === player.id && move.basra).reduce((sum, move) => sum + (move.jokerBasra ? 100 : 10), 0);
-    return { playerId: player.id, cards, basra, makhar: Math.max(0, player.score - cards - basra) };
+    const roundScore = player.score - (game.roundStartingScores?.[player.id] || 0);
+    return { playerId: player.id, cards, basra, makhar: Math.max(0, roundScore - cards - basra) };
   });
   const totals = game.teams.map(team => team.reduce((sum, id) => sum + game.players[id].score, 0));
   const winnerTeam = totals.findIndex(total => total >= game.target);
