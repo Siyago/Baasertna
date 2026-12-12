@@ -137,7 +137,7 @@ async function requestRoom(code, body) {
 }
 
 function saveCredentials(data) {
-  credentials = { roomId: data.roomId, playerId: data.playerId, token: data.token };
+  credentials = { roomId: data.roomId, playerId: data.playerId, token: data.token, role: data.role || "player" };
   sessionStorage.setItem("baasertna-room", JSON.stringify(credentials));
   connect();
 }
@@ -160,6 +160,17 @@ async function createRoom() {
   } catch (error) {
     setStatus(error.message, true);
   }
+}
+
+async function watchRoom() {
+  const code = $("#roomCode").value.trim().toUpperCase();
+  if (!code) return setStatus("اكتب رمز الغرفة", true);
+  try {
+    setStatus("جاري فتح المشاهدة...");
+    const data = await requestRoom(code, { action: "watch" });
+    saveCredentials(data);
+    showGame(code);
+  } catch (error) { setStatus(error.message, true); }
 }
 
 async function joinRoom() {
