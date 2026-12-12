@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#260b16"><title>باصرتنا!</title><link rel="stylesheet" href="/style.css"></head>
+<body><main class="shell">
+<header><div class="mark">♠</div><div><h1>باصرتنا!</h1><p>جمعتنا تحلى على الطاولة</p></div></header>
+<section class="panel" id="setup"><h2>ابدأ اللعب</h2><label>اسمك<input id="playerName" maxlength="18" placeholder="اكتب اسمك"></label>
+<label>عدد اللاعبين<select id="playerCount"><option value="2">لاعبان</option><option value="3">ثلاثة لاعبين</option><option value="4">أربعة لاعبين</option></select></label>
+<label>نقاط التحدي<select id="target"><option>100</option><option>200</option><option>300</option><option>400</option><option>500</option></select></label>
+<button id="start">جهّز الطاولة</button></section>
+<section class="table hidden" id="table"><div class="table-head"><span id="round">الجولة 1</span><span id="turn"></span></div><div class="pile" id="pile"><span class="back">باصرتنا!</span></div><div class="hand" id="hand"></div><p class="hint" id="hint">اختر ورقة للعب</p></section>
+<footer>باصرتنا! <span>•</span> لعبة ورق عربية</footer></main><script type="module" src="/app.js"></script></body></html>
