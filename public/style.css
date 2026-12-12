@@ -177,13 +177,34 @@ footer span { color: var(--gold); }
 .card-face.red{color:#b51d37}
 .card-face:not(.red){color:#20252b}
 .card-face.court-card{background:linear-gradient(135deg,#fffdf4,#eadbbd 48%,#fffdf4);box-shadow:0 5px 14px #0006,inset 0 0 0 3px #fff,inset 0 0 0 5px #c8a35e}
-.court-card .card-center{inset:18px;border:1px solid #d0b474;border-radius:5px;background:repeating-linear-gradient(135deg,#fff8e8,#fff8e8 8px,#f3e7cd 8px,#f3e7cd 10px)}
-.court-card .card-center b{font-size:39px;text-shadow:1px 1px #fff}
-.joker-card{background:radial-gradient(circle at center,#fff8e6,#ead7b4);border:2px solid #c49a50;color:#542039;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.court-card .court-center{inset:15px 13px;border:1px solid #c6a45f;border-radius:5px;background:linear-gradient(135deg,#f9efd9,#e8d4ad 48%,#fbf3e4);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+.court-figure{position:relative;display:block;width:100%;height:48%;flex:0 0 48%;color:#38202a}
+.court-figure.inverted{transform:rotate(180deg)}
+.court-crown{position:absolute;z-index:3;top:0;left:50%;transform:translateX(-50%);font:700 17px Georgia;color:#9b7134;text-shadow:0 1px #fff}
+.court-head{position:absolute;top:17%;left:50%;transform:translateX(-50%);width:26px;height:29px}
+.court-hair{position:absolute;inset:0 0 2px;border-radius:48% 48% 35% 35%;background:#3b2226;border:1px solid #a4773e}
+.court-face{position:absolute;inset:5px 4px 2px;background:linear-gradient(90deg,#c58b62,#f1c99b 48%,#bd8058);border:1px solid #8d5c3d;border-radius:42% 42% 48% 48%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.court-eyes{font:700 8px Georgia;color:#39222a;letter-spacing:2px}
+.court-nose{width:4px;height:5px;border-right:1px solid #87543b}
+.court-beard{width:11px;height:7px;border-radius:0 0 60% 60%;background:#4a2927}
+.court-body{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:48px;height:42%;border:1px solid #9c713d;border-radius:48% 48% 3px 3px;background:linear-gradient(90deg,#5b2439,#b88a49 48%,#542139);display:flex;justify-content:center;align-items:center}
+.court-collar{position:absolute;top:-2px;width:20px;height:9px;background:#f7e8c8;clip-path:polygon(0 0,100% 0,50% 100%)}
+.court-jewel{font:700 12px Georgia;color:#f5d98e;text-shadow:0 1px #35101c}
+.court-figure.queen .court-hair{background:#241b24}
+.court-figure.queen .court-body{background:linear-gradient(90deg,#542b54,#c39a58 48%,#542b54)}
+.court-figure.king .court-crown{font-size:19px}
+.court-figure.jack .court-crown{font-size:15px}
+.court-divider{height:1px;width:76%;background:#b28c4e;flex:0 0 1px}
+.joker-card{background:radial-gradient(circle at center,#fff8e6,#ead7b4);border:2px solid #c49a50;color:#542039;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
 .joker-card::before{content:"";position:absolute;inset:5px;border:1px solid #bd954d;border-radius:5px}
-.joker-word{font:800 10px Georgia,serif;letter-spacing:2px;color:#8b6233}
-.joker-star{font-size:38px;line-height:1;color:#9b2443;text-shadow:1px 2px #d9b96e}
-.joker-card small{font:700 12px Tajawal,sans-serif;color:#4a2130}
+.joker-word{font:800 9px Georgia,serif;letter-spacing:2px;color:#8b6233}
+.joker-art{position:relative;width:43px;height:48px;border:1px solid #b58b4a;border-radius:45% 45% 38% 38%;background:linear-gradient(135deg,#6c2441,#d6b46b 52%,#234d43);display:flex;align-items:center;justify-content:center}
+.joker-hat{position:absolute;top:-10px;left:50%;transform:translateX(-50%);font:700 18px Georgia;color:#42203a;text-shadow:0 1px #e5c77f}
+.joker-face{width:23px;height:27px;border-radius:45%;background:#e8bb8e;border:1px solid #7b4a3d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.joker-eyes{font:700 8px Georgia;font-style:normal;color:#321b29}
+.joker-smile{font:700 13px Georgia;font-style:normal;color:#9d2947;line-height:8px}
+.joker-collar{position:absolute;bottom:-5px;color:#f2d58d;font-size:15px}
+.joker-label{font:700 11px Tajawal,sans-serif;color:#4a2130}
 .hand-card.card-face{padding:0}
 .stack-card.card-face{width:56px;height:84px}
 .stack-card .card-corner{top:5px;left:5px}
