@@ -73,7 +73,7 @@ test("a jack takes the pile; a joker only matches another joker", () => {
   const base = () => ({
     status: "playing", turn: 0, players: [
       { id: 0, hand: [{ id: "J♥", rank: "J", suit: "♥" }], captured: [], score: 0 },
-      { id: 1, hand: [], captured: [], score: 0 }
+      { id: 1, hand: [{ id: "3♣", rank: "3", suit: "♣" }], captured: [], score: 0 }
     ],
     table: [{ id: "4♣", rank: "4", suit: "♣" }], deck: [], teams: [[0], [1]],
     lastTaker: null, lastPlayer: null, history: [], target: 100, dealerIndex: 0, round: 1
