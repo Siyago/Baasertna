@@ -67,6 +67,7 @@ export function newGame(playerNames, target = 100, dealerIndex = 0, previousScor
   const deck = shuffle(makeDeck());
   const players = makePlayers(playerNames, teams, previousScores);
   const table = deck.splice(0, 6);
+  table.slice(0, 5).forEach(card => { card.concealed = true; });
   for (const player of players) player.hand = deck.splice(0, 4);
   const dealer = ((dealerIndex % players.length) + players.length) % players.length;
   return {
@@ -167,7 +168,7 @@ export function publicGameState(game, viewerId) {
       ...player,
       hand: player.id === viewerId ? player.hand : player.hand.map(() => ({ hidden: true }))
     })),
-    table: game.table.length ? [{ hiddenCount: game.table.length - 1 }, game.table.at(-1)] : [],
+    table: game.table.length ? (() => {\n      const visible = game.table.filter(card => !card.concealed);\n      const shown = visible.slice(-7).map(({ concealed, ...card }) => card);\n      return [{ hiddenCount: game.table.length - visible.length + Math.max(0, visible.length - 7) }, ...shown];\n    })() : [],
     unclaimedTable: game.unclaimedTable.length
   };
 }
