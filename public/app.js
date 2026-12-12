@@ -195,34 +195,24 @@ function render(state) {
     $("#pile").innerHTML = '<span class="back">باصرتنا!</span>';
     $("#hand").replaceChildren();
     $("#hint").textContent = `أرسل رمز الغرفة لأصدقائك. ننتظر ${state.playerCount - state.players.length} لاعب.`;
-    $("#nextRound").classList.add("hidden");
-    return;
+    $("#roundModal").classList.add("hidden"); return;
   }
-
   $("#round").textContent = `الجولة ${game.round}`;
   const current = game.players[game.turn];
   $("#turn").textContent = game.status === "playing" ? `الدور: ${current?.name || "—"}` : "انتهت الجولة";
-  renderPile(game);
-  renderHand(game);
-
-  if (game.status === "playing") {
-    $("#hint").textContent = game.turn === credentials.playerId ? "دورك! اختر ورقة من يدك." : `بانتظار ${current?.name || "اللاعب"}...`;
-    $("#nextRound").classList.add("hidden");
-  } else {
-    const result = game.result;
-    if (result?.winner !== null && result?.winner !== undefined) {
-      const winner = result.type === "team"
-        ? `الفريق ${result.winner + 1}`
-        : game.players[result.winner]?.name;
-      $("#hint").textContent = `انتهى التحدي! الفائز: ${winner}`;
-      $("#nextRound").classList.add("hidden");
-    } else {
-      $("#hint").textContent = "انتهت الجولة. تم احتساب النقاط؛ تقدرون تبدأون الجولة التالية.";
-      $("#nextRound").classList.remove("hidden");
-    }
-  }
+  renderPile(game); renderHand(game);
+  if (game.status === "playing") { $("#hint").textContent = game.turn === credentials.playerId ? "دورك! اختر ورقة من يدك." : `بانتظار ${current?.name || "اللاعب"}...`; $("#roundModal").classList.add("hidden"); return; }
+  const result = game.result;
+  const winner = result?.winner !== null && result?.winner !== undefined ? (result.type === "team" ? `الفريق ${result.winner + 1}` : game.players[result.winner]?.name) : null;
+  $("#hint").textContent = winner ? `انتهى التحدي! الفائز: ${winner}` : "انتهت الجولة";
+  $("#roundModalTitle").textContent = winner ? "انتهى التحدي!" : `نتيجة الجولة ${game.round}`;
+  $("#roundSummary").textContent = winner ? `الفائز: ${winner}` : "تم احتساب نقاط الجولة. استعدوا للجولة التالية.";
+  const scores=$("#roundScores"); scores.replaceChildren();
+  if(game.players.length===4) (result?.totals||[]).forEach((total,index)=>{const line=document.createElement("p");line.textContent=`الفريق ${index+1}: ${total} نقطة`;scores.append(line);});
+  else game.players.forEach(player=>{const line=document.createElement("p");line.textContent=`${player.name}: ${player.score} نقطة`;scores.append(line);});
+  $("#nextRound").textContent=winner?"إغلاق النتائج":"ابدأ الجولة التالية";
+  $("#roundModal").classList.remove("hidden");
 }
-
 $("#create").addEventListener("click", createRoom);
 $("#join").addEventListener("click", joinRoom);
 $("#roomCode").addEventListener("input", event => {
@@ -238,7 +228,8 @@ $("#copyCode").addEventListener("click", async () => {
   }
 });
 $("#nextRound").addEventListener("click", () => {
-  if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: "NEXT_ROUND" }));
+  if (latestState?.game?.result?.winner !== null && latestState?.game?.result?.winner !== undefined) { $("#roundModal").classList.add("hidden"); return; }
+  if (socket?.readyState === WebSocket.OPEN) { $("#roundModal").classList.add("hidden"); socket.send(JSON.stringify({ type: "NEXT_ROUND" })); }
 });
 $("#leave").addEventListener("click", () => {
   if (socket?.readyState === WebSocket.OPEN) {
