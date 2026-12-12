@@ -139,6 +139,8 @@ test("cards remain unique through every deal until the round ends", () => {
   }
   assert.equal(game.status, "finished");
   assert.ok(moves > 8);
+  assert.equal(game.result.breakdown.length, 2);
+  assert.ok(game.result.breakdown.every(item => item.cards >= 0 && item.basra >= 0 && item.makhar >= 0));
 });
 
 test("next round rotates dealer and starts with the recipient", () => {
