@@ -110,6 +110,8 @@ const alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 let socket = null;
 let credentials = null;
 let latestState = null;
+let reconnectDelay = 900;
+let manualClose = false;
 
 function makeRoomCode() {
   const bytes = new Uint8Array(6);
@@ -150,7 +152,8 @@ async function createRoom() {
       action: "create",
       name,
       playerCount: Number($("#playerCount").value),
-      target: Number($("#target").value)
+      target: Number($("#target").value),
+      avatar: $("#playerAvatar").value
     });
     saveCredentials(data);
     showGame(code);
@@ -166,7 +169,7 @@ async function joinRoom() {
   if (!code) return setStatus("اكتب رمز الغرفة", true);
   try {
     setStatus("جاري الانضمام...");
-    const data = await requestRoom(code, { action: "join", name });
+    const data = await requestRoom(code, { action: "join", name, avatar: $("#playerAvatar").value });
     saveCredentials(data);
     showGame(code);
   } catch (error) {
@@ -182,14 +185,16 @@ function showGame(code) {
 
 function connect() {
   if (!credentials) return;
+  manualClose = false;
   if (socket) socket.close();
   const protocol = location.protocol === "https:" ? "wss:" : "ws:";
   const query = new URLSearchParams({
     playerId: String(credentials.playerId),
     token: credentials.token
   });
-  socket = new WebSocket(`${protocol}//${location.host}/room/${encodeURIComponent(credentials.roomId)}?${query}`);
-  socket.addEventListener("message", event => {
+  const ws = new WebSocket(`${protocol}//${location.host}/room/${encodeURIComponent(credentials.roomId)}?${query}`);
+  socket = ws;
+  ws.addEventListener("message", event => {
     let message;
     try { message = JSON.parse(event.data); } catch { return; }
     if (message.type === "STATE") render(message.state);
@@ -204,13 +209,19 @@ function connect() {
       setStatus(note);
     }
   });
-  socket.addEventListener("open", () => {
+  ws.addEventListener("open", () => {
+    reconnectDelay = 900;
     $("#hint").textContent = "اتصلت بالغرفة";
   });
-  socket.addEventListener("close", () => {
-    if (credentials) $("#hint").textContent = "انقطع الاتصال. حدّث الصفحة لإعادة الاتصال.";
+  ws.addEventListener("close", () => {
+    if (credentials && socket === ws && !manualClose) {
+      $("#hint").textContent = "انقطع الاتصال… نحاول نرجعك للطاولة تلقائيًا";
+      const wait = reconnectDelay;
+      reconnectDelay = Math.min(12000, reconnectDelay * 1.7);
+      setTimeout(() => { if (credentials && socket === ws) connect(); }, wait);
+    }
   });
-  socket.addEventListener("error", () => {
+  ws.addEventListener("error", () => {
     $("#hint").textContent = "تعذر الاتصال بالغرفة";
   });
 }
@@ -341,6 +352,7 @@ $("#nextRound").addEventListener("click", () => {
   if (socket?.readyState === WebSocket.OPEN) { $("#roundModal").classList.add("hidden"); socket.send(JSON.stringify({ type: "NEXT_ROUND" })); }
 });
 $("#leave").addEventListener("click", () => {
+  manualClose = true;
   if (socket?.readyState === WebSocket.OPEN) {
     socket.send(JSON.stringify({ type: "LEAVE" }));
   } else {
