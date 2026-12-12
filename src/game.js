@@ -168,7 +168,11 @@ export function publicGameState(game, viewerId) {
       ...player,
       hand: player.id === viewerId ? player.hand : player.hand.map(() => ({ hidden: true }))
     })),
-    table: game.table.length ? (() => {\n      const visible = game.table.filter(card => !card.concealed);\n      const shown = visible.slice(-7).map(({ concealed, ...card }) => card);\n      return [{ hiddenCount: game.table.length - visible.length + Math.max(0, visible.length - 7) }, ...shown];\n    })() : [],
+    table: game.table.length ? (() => {
+      const visible = game.table.filter(card => !card.concealed);
+      const shown = visible.slice(-7).map(({ concealed, ...card }) => card);
+      return [{ hiddenCount: game.table.length - visible.length + Math.max(0, visible.length - 7) }, ...shown];
+    })() : [],
     unclaimedTable: game.unclaimedTable.length
   };
 }
