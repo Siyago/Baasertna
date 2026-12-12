@@ -22,6 +22,7 @@ export class GameRoom {
   async fetch(request) {
     await this.load();
     const url = new URL(request.url);
+    this.roomId = url.pathname.split("/")[2] || "";
 
     if (request.headers.get("Upgrade") === "websocket") {
       return this.connect(url);
@@ -45,7 +46,7 @@ export class GameRoom {
     return json({ ok: true, service: "Baasertna room", status: this.room?.status || "empty" });
   }
 
-  createRoom({ name, playerCount, target }) {
+  async createRoom({ name, playerCount, target }) {
     if (this.room) return json({ error: "رمز الغرفة مستخدم، اختر رمزًا آخر" }, 409);
     const cleanName = this.cleanName(name);
     const count = Number(playerCount);
@@ -62,11 +63,11 @@ export class GameRoom {
       players: [player],
       game: null
     };
-    this.save();
-    return json({ roomId: new URL("https://room.invalid").pathname, playerId: player.id, token: player.token, status: "lobby" });
+    await this.save();
+    return json({ roomId: this.roomId, playerId: player.id, token: player.token, status: "lobby" });
   }
 
-  joinRoom({ name }) {
+  async joinRoom({ name }) {
     if (!this.room) return json({ error: "الغرفة غير موجودة" }, 404);
     if (this.room.status !== "lobby") return json({ error: "اللعبة بدأت، لا يمكن الانضمام الآن" }, 409);
     if (this.room.players.length >= this.room.playerCount) return json({ error: "الغرفة مكتملة" }, 409);
@@ -86,10 +87,10 @@ export class GameRoom {
       );
       this.room.status = "playing";
     }
-    this.save();
+    await this.save();
     this.broadcast();
     return json({
-      roomId: this.roomIdFromRequest,
+      roomId: this.roomId,
       playerId: player.id,
       token: player.token,
       status: this.room.status,
