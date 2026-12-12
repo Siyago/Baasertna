@@ -1,11 +1,66 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#260b16"><title>باصرتنا!</title><link rel="stylesheet" href="/style.css"></head>
-<body><main class="shell">
-<header><div class="mark">♠</div><div><h1>باصرتنا!</h1><p>جمعتنا تحلى على الطاولة</p></div></header>
-<section class="panel" id="setup"><h2>ابدأ اللعب</h2><label>اسمك<input id="playerName" maxlength="18" placeholder="اكتب اسمك"></label>
-<label>عدد اللاعبين<select id="playerCount"><option value="2">لاعبان</option><option value="3">ثلاثة لاعبين</option><option value="4">أربعة لاعبين</option></select></label>
-<label>نقاط التحدي<select id="target"><option>100</option><option>200</option><option>300</option><option>400</option><option>500</option></select></label>
-<button id="start">جهّز الطاولة</button></section>
-<section class="table hidden" id="table"><div class="table-head"><span id="round">الجولة 1</span><span id="turn"></span></div><div class="pile" id="pile"><span class="back">باصرتنا!</span></div><div class="hand" id="hand"></div><p class="hint" id="hint">اختر ورقة للعب</p></section>
-<footer>باصرتنا! <span>•</span> لعبة ورق عربية</footer></main><script type="module" src="/app.js"></script></body></html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#260b16">
+  <meta name="description" content="باصرتنا! لعبة الباصرة العربية مع الأصدقاء أونلاين">
+  <title>باصرتنا!</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="mark">♠</div>
+      <div><h1>باصرتنا!</h1><p>جمعتنا تحلى على الطاولة</p></div>
+    </header>
+
+    <section class="panel" id="setup">
+      <h2>جهّز جلستك</h2>
+      <label>اسمك<input id="playerName" maxlength="18" autocomplete="nickname" placeholder="اكتب اسمك"></label>
+      <label>عدد اللاعبين
+        <select id="playerCount">
+          <option value="2">لاعبان</option>
+          <option value="3">ثلاثة لاعبين</option>
+          <option value="4">أربعة لاعبين</option>
+        </select>
+      </label>
+      <label>نقاط التحدي
+        <select id="target">
+          <option value="100">100 نقطة</option>
+          <option value="200">200 نقطة</option>
+          <option value="300">300 نقطة</option>
+          <option value="400">400 نقطة</option>
+          <option value="500">500 نقطة</option>
+        </select>
+      </label>
+      <div class="join-box">
+        <label>رمز غرفة موجودة<input id="roomCode" maxlength="8" autocapitalize="characters" placeholder="مثال: A7K2Q9"></label>
+        <button class="secondary" id="join">انضمام لغرفة</button>
+      </div>
+      <button id="create">إنشاء غرفة جديدة</button>
+      <p class="status" id="setupStatus" role="status"></p>
+    </section>
+
+    <section class="game-area hidden" id="gameArea">
+      <div class="room-strip">
+        <div><small>رمز الغرفة</small><strong id="roomLabel">------</strong></div>
+        <button class="copy-button" id="copyCode">نسخ الرمز</button>
+      </div>
+      <div class="players" id="players"></div>
+      <section class="table">
+        <div class="table-head"><span id="round">الجولة 1</span><span id="turn"></span></div>
+        <div class="pile" id="pile"><span class="back">باصرتنا!</span></div>
+        <p class="hint" id="hint">بانتظار اللاعبين...</p>
+        <div class="hand-title">أوراقك</div>
+        <div class="hand" id="hand"></div>
+      </section>
+      <button class="next-button hidden" id="nextRound">ابدأ الجولة التالية</button>
+      <button class="exit-button" id="leave">العودة للقائمة</button>
+    </section>
+
+    <footer>باصرتنا! <span>•</span> لعبة ورق عربية</footer>
+  </main>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
