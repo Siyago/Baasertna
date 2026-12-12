@@ -242,6 +242,7 @@ function renderPlayers(state, game) {
     const gamePlayer = game?.players?.[player.id];
     const item = document.createElement("div");
     item.className = "player-chip" + (game && game.turn === player.id && game.status === "playing" ? " active" : "");
+    const avatar = document.createElement("span"); avatar.className = "player-avatar"; avatar.textContent = player.avatar || "♠";
     const name = document.createElement("strong");
     name.textContent = player.name;
     const detail = document.createElement("small");
@@ -250,7 +251,9 @@ function renderPlayers(state, game) {
     } else {
       detail.textContent = gamePlayer ? `${gamePlayer.hand.length} أوراق` : "بانتظار بدء اللعب";
     }
-    item.append(name, detail);
+    const stats = document.createElement("small"); stats.className = "player-stats";
+    stats.textContent = "فوز " + (player.stats?.wins || 0) + " · باصرة " + (player.stats?.basras || 0) + " · أخذ " + (player.stats?.captures || 0);
+    item.append(avatar, name, detail, stats);
     root.append(item);
   }
 }
@@ -302,12 +305,31 @@ function renderHand(game) {
   }
 }
 
+function renderHistory(game) {
+  const list = $("#historyList"); list.replaceChildren();
+  const history = game?.history || [];
+  history.slice(-30).forEach(move => {
+    const li = document.createElement("li");
+    const action = move.basra ? (move.jokerBasra ? "حقق باصرة جوكر!" : "حقق باصرة!") : move.captured ? "أخذ " + move.captured + " ورقة" : "لعب ورقة";
+    li.textContent = (game.players[move.playerId]?.name || "لاعب") + ": " + cardLabel(move.card) + " — " + action;
+    list.append(li);
+  });
+  const last = history.at(-1);
+  $("#lastMove").textContent = last ? (game.players[last.playerId]?.name || "لاعب") + " لعب " + cardLabel(last.card) + (last.basra ? " وحقق باصرة!" : last.captured ? " وأخذ " + last.captured + " ورقة" : "") : "ما بدأت الجولة بعد";
+  const key = "baasertna-daily-" + new Date().toISOString().slice(0,10);
+  const count = history.filter(move => move.basra && move.playerId === Number(credentials?.playerId)).length;
+  const best = Math.max(Number(localStorage.getItem(key) || 0), count);
+  localStorage.setItem(key, String(best));
+  $("#dailyProgress").textContent = best ? "اكتمل التحدي! 1 / 1" : "التقدم: 0 / 1";
+}
 function render(state) {
   latestState = state;
   const game = state.game;
   if (game && game.history?.length > lastSoundHistory) { const move=game.history.at(-1); playSound(move?.basra ? "basra" : move?.captured > 0 ? "capture" : "card"); }
   lastSoundHistory = game?.history?.length || 0;
   renderPlayers(state, game);
+  renderHistory(game);
+  if (state.reactions?.length) { const latest = state.reactions.at(-1); if (latest) $("#reactionFeed").textContent = latest.name + ": " + latest.value; }
   if (state.status === "lobby") {
     $("#round").textContent = "الغرفة جاهزة";
     $("#turn").textContent = `${state.players.length} من ${state.playerCount} لاعبين`;
