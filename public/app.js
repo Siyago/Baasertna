@@ -1,3 +1,17 @@
+let soundOn = true;
+let audioContext = null;
+let lastSoundHistory = 0;
+function playSound(kind) {
+  if (!soundOn) return;
+  try {
+    audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (audioContext.state === "suspended") audioContext.resume();
+    const frequencies = kind === "capture" ? [520,660,780] : kind === "basra" ? [660,880,1100] : [440];
+    const now = audioContext.currentTime;
+    frequencies.forEach((hz,i) => { const osc=audioContext.createOscillator(); const gain=audioContext.createGain(); osc.type="sine"; osc.frequency.value=hz; gain.gain.setValueAtTime(.055,now+i*.07); gain.gain.exponentialRampToValueAtTime(.001,now+i*.07+.15); osc.connect(gain).connect(audioContext.destination); osc.start(now+i*.07); osc.stop(now+i*.07+.16); });
+  } catch {}
+}
+
 const $ = selector => document.querySelector(selector);
 const alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 let socket = null;
@@ -188,6 +202,8 @@ function renderHand(game) {
 function render(state) {
   latestState = state;
   const game = state.game;
+  if (game && game.history?.length > lastSoundHistory) { const move=game.history.at(-1); playSound(move?.basra ? "basra" : move?.captured ? "capture" : "card"); }
+  lastSoundHistory = game?.history?.length || 0;
   renderPlayers(state, game);
   if (state.status === "lobby") {
     $("#round").textContent = "الغرفة جاهزة";
@@ -214,6 +230,7 @@ function render(state) {
   $("#roundModal").classList.remove("hidden");
 }
 $("#create").addEventListener("click", createRoom);
+$("#soundToggle").addEventListener("click", () => { soundOn=!soundOn; $("#soundToggle").textContent=soundOn?"الصوت: يعمل":"الصوت: مكتوم"; if(soundOn) playSound("card"); });
 $("#join").addEventListener("click", joinRoom);
 $("#roomCode").addEventListener("input", event => {
   event.target.value = event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
