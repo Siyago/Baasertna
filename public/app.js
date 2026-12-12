@@ -1,3 +1,22 @@
+function fillCardFace(root, card) {
+  root.classList.add("card-face");
+  if (card.rank === "JOKER") {
+    root.classList.add("joker-card");
+    const word=document.createElement("span"); word.className="joker-word"; word.textContent="JOKER";
+    const star=document.createElement("span"); star.className="joker-star"; star.textContent="★";
+    const arabic=document.createElement("small"); arabic.textContent="جوكر";
+    root.append(word,star,arabic); return;
+  }
+  const corner=(bottom=false)=>{const el=document.createElement("span");el.className="card-corner"+(bottom?" bottom":"");const rank=document.createElement("b");rank.textContent=card.rank;const suit=document.createElement("i");suit.textContent=card.suit;el.append(rank,suit);return el;};
+  const center=document.createElement("span"); center.className="card-center";
+  const pip=document.createElement("b"); pip.textContent=card.suit;
+  const flourish=document.createElement("small"); flourish.textContent=card.rank==="A"?"✦":card.rank==="J"?"♜":card.rank==="Q"?"❧":card.rank==="K"?"♛":card.rank;
+  center.append(flourish,pip);
+  if(card.suit==="♦"||card.suit==="♥") root.classList.add("red");
+  if(["J","Q","K"].includes(card.rank)) root.classList.add("court-card");
+  root.append(corner(),center,corner(true));
+}
+
 let soundOn = false;
 let audioContext = null;
 let lastSoundHistory = 0;
@@ -171,8 +190,8 @@ function renderPile(game) {
   }
   for (const card of pile.slice(1)) {
     const face = document.createElement("div");
-    face.className = "playing-card stack-card" + (isRed(card) ? " red" : "");
-    face.textContent = cardLabel(card);
+    face.className = "playing-card stack-card";
+    fillCardFace(face, card);
     root.append(face);
   }
 }
@@ -186,8 +205,8 @@ function renderHand(game) {
   for (const card of me.hand) {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "hand-card" + (isRed(card) ? " red" : "");
-    button.textContent = cardLabel(card);
+    button.className = "hand-card";
+    fillCardFace(button, card);
     button.disabled = !myTurn;
     button.addEventListener("click", () => {
       if (socket?.readyState === WebSocket.OPEN) {
