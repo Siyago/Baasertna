@@ -46,7 +46,7 @@ export class GameRoom {
     return json({ ok: true, service: "Baasertna room", status: this.room?.status || "empty" });
   }
 
-  async createRoom({ name, playerCount, target }) {
+  async createRoom({ name, playerCount, target, avatar }) {
     if (this.room) return json({ error: "رمز الغرفة مستخدم، اختر رمزًا آخر" }, 409);
     const cleanName = this.cleanName(name);
     const count = Number(playerCount);
@@ -55,7 +55,7 @@ export class GameRoom {
     if (![2, 3, 4].includes(count)) return json({ error: "عدد اللاعبين غير صالح" }, 400);
     if (![100, 200, 300, 400, 500].includes(points)) return json({ error: "هدف التحدي غير صالح" }, 400);
 
-    const player = this.makePlayer(0, cleanName);
+    const player = this.makePlayer(0, cleanName, avatar);
     this.room = {
       status: "lobby",
       playerCount: count,
@@ -69,7 +69,7 @@ export class GameRoom {
     return json({ roomId: this.roomId, playerId: player.id, token: player.token, status: "lobby" });
   }
 
-  async joinRoom({ name }) {
+  async joinRoom({ name, avatar }) {
     if (!this.room) return json({ error: "الغرفة غير موجودة" }, 404);
     if (this.room.status !== "lobby") return json({ error: "اللعبة بدأت، لا يمكن الانضمام الآن" }, 409);
     if (this.room.players.length >= this.room.playerCount) return json({ error: "الغرفة مكتملة" }, 409);
@@ -79,7 +79,7 @@ export class GameRoom {
       return json({ error: "هذا الاسم مستخدم في الغرفة" }, 409);
     }
 
-    const player = this.makePlayer(this.room.players.length, cleanName);
+    const player = this.makePlayer(this.room.players.length, cleanName, avatar);
     this.room.players.push(player);
     if (this.room.players.length === this.room.playerCount) {
       this.room.game = newGame(
@@ -104,8 +104,9 @@ export class GameRoom {
     return typeof value === "string" ? value.trim().replace(/[<>]/g, "").slice(0, 18) : "";
   }
 
-  makePlayer(id, name) {
-    return { id, name, token: crypto.randomUUID() };
+  makePlayer(id, name, avatar = "♠") {
+    const allowed = ["♠", "♥", "♦", "♣", "👑", "🃏", "🐪", "⭐"];
+    return { id, name, avatar: allowed.includes(avatar) ? avatar : "♠", token: crypto.randomUUID() };
   }
 
   authenticate(playerId, token) {
