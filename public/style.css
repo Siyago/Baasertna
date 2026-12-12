@@ -217,14 +217,3 @@ footer span { color: var(--gold); }
 .stack-card.joker-card .joker-word{font-size:7px}
 .stack-card.joker-card small{font-size:9px}
 @media(max-width:560px){.stack-card.card-face{width:42px;height:65px}.stack-card .card-center b{font-size:22px}}
-
-/* Illustrated card-face artwork assets */
-.card-face.court-card{display:block;position:relative;overflow:hidden}
-.card-face .face-art{position:absolute;display:block;object-fit:contain;pointer-events:none}
-.card-face .court-art{left:13%;top:12%;width:74%;height:76%}
-.card-face .joker-art{left:12%;top:12%;width:76%;height:76%;border:0;border-radius:0;background:none}
-.card-face.joker-card{display:block;position:relative;overflow:hidden}
-.card-face .card-corner{z-index:3}
-.hand-card.card-face .court-art{left:12%;top:12%;width:76%;height:76%}
-.stack-card.card-face .court-art{left:11%;top:13%;width:78%;height:74%}
-.stack-card.card-face .joker-art{left:12%;top:14%;width:76%;height:72%}
