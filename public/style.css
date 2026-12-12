@@ -53,7 +53,6 @@ button {
 }
 button:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.08); }
 button:disabled { opacity: .45; cursor: not-allowed; }
-# 【】
 #create { width: 100%; margin-top: 16px; font-size: 18px; }
 .join-box { margin-top: 20px; padding-top: 10px; border-top: 1px solid #9d784633; }
 .secondary { width: 100%; background: #5a263b; color: var(--cream); border: 1px solid #a87952; }
@@ -111,6 +110,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   font: 700 25px Georgia, serif; animation: deal-in .22s ease-out;
 }
 .playing-card.red, .hand-card.red { color: #b51d37; }
+.stack-card { margin-inline: -3px; transform: translateY(calc(var(--stack-index, 0) * 1px)); }
 .stack-count {
   color: #fff0c7; font-weight: 800; font-size: 17px;
   padding: 8px 11px; border: 1px solid #d6b36a88;
