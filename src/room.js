@@ -34,6 +34,7 @@ export class GameRoom {
       catch { return json({ error: "بيانات الطلب غير صالحة" }, 400); }
       if (body.action === "create") return this.createRoom(body);
       if (body.action === "join") return this.joinRoom(body);
+      if (body.action === "watch") return this.joinSpectator(body);
       return json({ error: "الطلب غير معروف" }, 400);
     }
 
@@ -63,7 +64,8 @@ export class GameRoom {
       players: [player],
       game: null,
       reactions: [],
-      stats: {}
+      stats: {},
+      spectators: []
     };
     await this.save();
     return json({ roomId: this.roomId, playerId: player.id, token: player.token, status: "lobby" });
@@ -100,6 +102,15 @@ export class GameRoom {
     });
   }
 
+  async joinSpectator() {
+    if (!this.room) return json({ error: "الغرفة غير موجودة" }, 404);
+    this.room.spectators ||= [];
+    const spectator = { id: "s-" + crypto.randomUUID(), name: "متفرج", token: crypto.randomUUID() };
+    this.room.spectators.push(spectator);
+    await this.save();
+    return json({ roomId: this.roomId, playerId: spectator.id, token: spectator.token, status: this.room.status, role: "spectator" });
+  }
+
   cleanName(value) {
     return typeof value === "string" ? value.trim().replace(/[<>]/g, "").slice(0, 18) : "";
   }
@@ -110,14 +121,17 @@ export class GameRoom {
   }
 
   authenticate(playerId, token) {
-    if (!this.room || !/^[0-3]$/.test(String(playerId)) || typeof token !== "string") return null;
-    return this.room.players.find(player => player.id === Number(playerId) && player.token === token) || null;
+    if (!this.room || typeof token !== "string") return null;
+    if (/^[0-3]$/.test(String(playerId))) return this.room.players.find(player => player.id === Number(playerId) && player.token === token) || null;
+    return (this.room.spectators || []).find(item => item.id === playerId && item.token === token) || null;
   }
 
   viewFor(playerId) {
     if (!this.room) return { status: "empty" };
     return {
       status: this.room.status,
+      viewerRole: typeof playerId === "string" ? "spectator" : "player",
+      spectatorCount: (this.room.spectators || []).length,
       playerCount: this.room.playerCount,
       target: this.room.target,
       players: this.room.players.map(({ id, name, bot, avatar }) => ({ id, name, bot: Boolean(bot), avatar: avatar || "♠", stats: this.room.stats?.[id] || { wins: 0, basras: 0, captures: 0 } })),
@@ -154,6 +168,17 @@ export class GameRoom {
       if (message.type === "PING") {
         socket.send(JSON.stringify({ type: "PONG" }));
         return;
+      }
+      if (typeof playerId !== "number") {
+        if (message.type === "LEAVE") {
+          this.room.spectators = (this.room.spectators || []).filter(item => item.id !== playerId);
+          this.sockets.delete(socket);
+          socket.send(JSON.stringify({ type: "LEFT" }));
+          socket.close();
+          await this.save();
+          return;
+        }
+        throw new Error("المتفرج لا يستطيع تنفيذ حركات اللعب");
       }
       if (message.type === "REACTION") {
         const allowed = ["😂", "🔥", "👏", "😮", "❤️", "يا ساتر!"];
