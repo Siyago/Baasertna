@@ -18,6 +18,9 @@
     <section class="panel" id="setup">
       <h2>جهّز جلستك</h2>
       <label>اسمك<input id="playerName" maxlength="18" autocomplete="nickname" placeholder="اكتب اسمك"></label>
+      <label>صورتك الرمزية
+        <select id="playerAvatar"><option>♠</option><option>♥</option><option>♦</option><option>♣</option><option>👑</option><option>🃏</option><option>🐪</option><option>⭐</option></select>
+      </label>
       <label>عدد اللاعبين
         <select id="playerCount">
           <option value="2">لاعبان</option>
@@ -51,6 +54,18 @@
         </div>
       </div>
       <div class="players" id="players"></div>
+      <div class="game-tools">
+        <button class="tool-button" id="historyToggle">سجل الجولة</button>
+        <button class="tool-button" id="settingsToggle">إعدادات الطاولة</button>
+      </div>
+      <section class="history-panel hidden" id="historyPanel"><h3>سجل الحركات</h3><p id="lastMove" class="last-move">ما بدأت الجولة بعد</p><ol id="historyList"></ol></section>
+      <section class="settings-panel hidden" id="settingsPanel">
+        <label class="setting-row"><span>الحركات السريعة</span><input type="checkbox" id="motionToggle"></label>
+        <label class="setting-row"><span>الصوت</span><input type="checkbox" id="soundSetting"></label>
+      </section>
+      <div class="reactions" id="reactions"><button data-reaction="😂">😂</button><button data-reaction="🔥">🔥</button><button data-reaction="👏">👏</button><button data-reaction="😮">😮</button><button data-reaction="❤️">❤️</button><button data-reaction="يا ساتر!">يا ساتر!</button></div>
+      <div class="reaction-feed" id="reactionFeed" aria-live="polite"></div>
+      <section class="daily-panel" id="dailyPanel"><strong>تحدي اليوم</strong><span id="dailyTask">حقق باصرة واحدة خلال لعبك اليوم</span><small id="dailyProgress">التقدم: 0 / 1</small></section>
       <section class="table">
         <div class="table-head"><span id="round">الجولة 1</span><span id="turn"></span></div>
         <div class="pile" id="pile"><span class="back">باصرتنا!</span></div>
@@ -64,7 +79,9 @@
           <h2 id="roundModalTitle">نتيجة الجولة</h2>
           <p id="roundSummary"></p>
           <div id="roundScores" class="round-scores"></div>
+          <div id="roundBreakdown" class="round-breakdown"></div>
           <button class="next-button" id="nextRound">الجولة التالية</button>
+          <button class="rematch-button hidden" id="rematch">إعادة المباراة</button>
         </div>
       </section>
     </section>
