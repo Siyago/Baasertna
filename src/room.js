@@ -159,6 +159,28 @@ export class GameRoom {
         this.broadcast();
         return;
       }
+      if (message.type === "LEAVE") {
+        if (this.room.status !== "lobby") throw new Error("لا يمكن مغادرة الغرفة بعد بدء اللعب");
+        if (playerId === 0) {
+          for (const [client] of this.sockets) {
+            try { client.send(JSON.stringify({ type: "CLOSED", message: "أغلق منشئ الغرفة الجلسة" })); client.close(); } catch {}
+          }
+          this.sockets.clear();
+          this.room = null;
+          await this.ctx.storage.delete("room");
+          return;
+        }
+        if (playerId !== this.room.players.length - 1) {
+          throw new Error("حاليًا يقدر آخر لاعب انضم للغرفة يغادرها قبل بدء اللعب");
+        }
+        this.room.players.pop();
+        await this.save();
+        socket.send(JSON.stringify({ type: "LEFT" }));
+        this.sockets.delete(socket);
+        socket.close();
+        this.broadcast();
+        return;
+      }
       if (message.type === "NEXT_ROUND") {
         if (this.room.status !== "finished") throw new Error("الجولة الحالية لم تنتهِ");
         this.room.game = nextRound(this.room.game);
