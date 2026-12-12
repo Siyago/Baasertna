@@ -240,3 +240,5 @@ footer span { color: var(--gold); }
 .round-breakdown p{margin:7px 0;color:#e9d9bd;font-size:13px}
 .fast-motion *,body.fast-motion *{animation-duration:.08s!important;transition-duration:.08s!important}
 @media(max-width:560px){.daily-panel{justify-content:center;text-align:center}.player-stats{font-size:9px!important}.history-panel{font-size:13px}}
+
+.join-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.watch-button{background:#263c36;color:var(--cream);border:1px solid #8d9a72}.spectator-hint{color:#f2d99b;font-weight:800}
