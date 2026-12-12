@@ -144,11 +144,12 @@ function renderPile(game) {
     backs.textContent = `+${hiddenCount}`;
     root.append(backs);
   }
-  const top = pile[pile.length - 1];
-  const face = document.createElement("div");
-  face.className = "playing-card" + (isRed(top) ? " red" : "");
-  face.textContent = cardLabel(top);
-  root.append(face);
+  for (const card of pile.slice(1)) {
+    const face = document.createElement("div");
+    face.className = "playing-card stack-card" + (isRed(card) ? " red" : "");
+    face.textContent = cardLabel(card);
+    root.append(face);
+  }
 }
 
 function renderHand(game) {
