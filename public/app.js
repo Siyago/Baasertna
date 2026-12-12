@@ -1,0 +1,3 @@
+const $=s=>document.querySelector(s);
+$("#start").addEventListener("click",()=>{const name=$("#playerName").value.trim();if(!name){$("#playerName").focus();return}const count=Number($("#playerCount").value);const names=Array.from({length:count},(_,i)=>i===0?name:"لاعب "+(i+1));$("#setup").classList.add("hidden");$("#table").classList.remove("hidden");$("#turn").textContent="دور "+names[0];$("#hint").textContent="هذه معاينة للطاولة؛ اللعب الجماعي قيد التطوير.";$("#hand").innerHTML=["A♠","10♦","J♥","7♣"].map((c,i)=>'<button type="button" aria-label="ورقة '+c+'">'+c+'</button>').join("");$("#pile").innerHTML='<span class="back">باصرتنا!</span>';});
+fetch("/api/health").then(r=>r.json()).then(d=>{if(!d.ok)console.warn("API unavailable")}).catch(()=>{});
