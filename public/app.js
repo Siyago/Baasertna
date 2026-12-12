@@ -125,15 +125,13 @@ function renderPlayers(state, game) {
     const item = document.createElement("div");
     item.className = "player-chip" + (game && game.turn === player.id && game.status === "playing" ? " active" : "");
     const name = document.createElement("strong");
-    name.textContent = player.name + (player.id === credentials.playerId ? " (أنت)" : "");
+    name.textContent = player.name;
     const detail = document.createElement("small");
     if (gamePlayer && game?.players.length === 4) {
       const teamTotal = game.teams[gamePlayer.team].reduce((sum, id) => sum + game.players[id].score, 0);
-      detail.textContent = `${gamePlayer.score} نقطة · الفريق ${gamePlayer.team + 1}: ${teamTotal} · ${gamePlayer.hand.length} أوراق`;
+      detail.textContent = `${gamePlayer.hand.length} أوراق`;
     } else {
-      detail.textContent = gamePlayer
-        ? `${gamePlayer.score} نقطة · ${gamePlayer.hand.length} أوراق`
-        : "بانتظار بدء اللعب";
+      detail.textContent = gamePlayer ? `${gamePlayer.hand.length} أوراق` : "بانتظار بدء اللعب";
     }
     item.append(name, detail);
     root.append(item);
