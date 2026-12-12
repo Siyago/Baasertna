@@ -45,7 +45,7 @@
     <section class="game-area hidden" id="gameArea">
       <div class="room-strip">
         <div><small>رمز الغرفة</small><strong id="roomLabel">------</strong></div>
-        <button class="copy-button" id="copyCode">نسخ الرمز</button>
+        <div class="room-actions"><button class="copy-button" id="copyCode">نسخ الرمز</button><button class="sound-button" id="soundToggle" aria-pressed="true">الصوت: يعمل</button></div>
       </div>
       <div class="players" id="players"></div>
       <section class="table">
@@ -55,8 +55,15 @@
         <div class="hand-title">أوراقك</div>
         <div class="hand" id="hand"></div>
       </section>
-      <button class="next-button hidden" id="nextRound">ابدأ الجولة التالية</button>
-      <button class="exit-button" id="leave">العودة للقائمة</button>
+      <button class="exit-button" id="leave">الخروج من اللعبة</button>
+      <section class="round-modal hidden" id="roundModal" role="dialog" aria-modal="true" aria-labelledby="roundModalTitle">
+        <div class="round-dialog">
+          <h2 id="roundModalTitle">نتيجة الجولة</h2>
+          <p id="roundSummary"></p>
+          <div id="roundScores" class="round-scores"></div>
+          <button class="next-button" id="nextRound">الجولة التالية</button>
+        </div>
+      </section>
     </section>
 
     <footer>باصرتنا! <span>•</span> لعبة ورق عربية</footer>
