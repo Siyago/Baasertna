@@ -142,3 +142,24 @@ footer span { color: var(--gold); }
   .hand-card { width: 58px; height: 88px; font-size: 18px; }
   .player-chip { min-width: 112px; padding: 8px 10px; }
 }
+
+/* Smoother card-table motion */
+.hand-card,.playing-card,.stack-card{transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .28s ease,box-shadow .28s ease;will-change:transform}
+.hand-card:not(:disabled):active{transform:translateY(-14px) scale(1.04)}
+.hand-card:not(:disabled):hover{transform:translateY(-10px) rotate(-1deg);box-shadow:0 14px 24px #0008}
+.playing-card{animation:card-arrive .42s cubic-bezier(.18,.78,.22,1) both}
+.stack-card{animation:pile-arrive .36s cubic-bezier(.18,.78,.22,1) both}
+@keyframes card-arrive{0%{opacity:0;transform:translateY(-28px) rotate(-8deg) scale(.88)}70%{opacity:1;transform:translateY(3px) rotate(1deg) scale(1.02)}100%{transform:none}}
+@keyframes pile-arrive{0%{opacity:0;transform:translateY(-18px) rotate(-7deg) scale(.9)}100%{opacity:1;transform:none}}
+.room-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sound-button{padding:9px 12px;background:#35202a;color:var(--cream);border:1px solid #8b683e;font-size:13px}
+.round-modal{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:18px;background:#08050bd9;backdrop-filter:blur(7px);animation:modal-fade .24s ease}
+.round-dialog{width:min(420px,100%);padding:25px;border:1px solid var(--gold);border-radius:22px;background:linear-gradient(145deg,#4a1a2d,#210c17);box-shadow:0 22px 70px #000a;text-align:center;animation:dialog-rise .3s cubic-bezier(.2,.8,.2,1)}
+.round-dialog h2{font:700 30px Amiri,serif;color:var(--gold-light);margin:0 0 8px}
+.round-dialog p{color:#f1dfc0}
+.round-scores{margin:16px 0;padding:10px 14px;border-block:1px solid #a879524d}
+.round-scores p{display:flex;justify-content:space-between;margin:8px 0;font-weight:700}
+.round-dialog .next-button{margin:12px auto 0}
+@keyframes modal-fade{from{opacity:0}to{opacity:1}}
+@keyframes dialog-rise{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
