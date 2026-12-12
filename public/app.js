@@ -336,6 +336,7 @@ function renderHistory(game) {
 function render(state) {
   latestState = state;
   const game = state.game;
+  const spectator = state.viewerRole === "spectator";
   if (game && game.history?.length > lastSoundHistory) { const move=game.history.at(-1); playSound(move?.basra ? "basra" : move?.captured > 0 ? "capture" : "card"); }
   lastSoundHistory = game?.history?.length || 0;
   renderPlayers(state, game);
@@ -353,7 +354,7 @@ function render(state) {
   const current = game.players[game.turn];
   $("#turn").textContent = game.status === "playing" ? `الدور: ${current?.name || "—"}` : "انتهت الجولة";
   renderPile(game); renderHand(game);
-  if (game.status === "playing") { $("#hint").textContent = game.turn === credentials.playerId ? "دورك! اختر ورقة من يدك." : `بانتظار ${current?.name || "اللاعب"}...`; $("#roundModal").classList.add("hidden"); return; }
+  if (game.status === "playing") { $("#hint").textContent = spectator ? "وضع المشاهدة — لا يمكنك لعب الأوراق" : game.turn === credentials.playerId ? "دورك! اختر ورقة من يدك." : `بانتظار ${current?.name || "اللاعب"}...`; $("#roundModal").classList.add("hidden"); return; }
   const result = game.result;
   const winner = result?.winner !== null && result?.winner !== undefined ? (result.type === "team" ? `الفريق ${result.winner + 1}` : game.players[result.winner]?.name) : null;
   $("#hint").textContent = winner ? `انتهى التحدي! الفائز: ${winner}` : "انتهت الجولة";
@@ -365,8 +366,8 @@ function render(state) {
   const breakdown=$("#roundBreakdown"); breakdown.replaceChildren();
   (result?.breakdown || []).forEach(item => { const line=document.createElement("p"); line.textContent=game.players[item.playerId]?.name + ": أوراق " + item.cards + " · بواسر " + item.basra + " · ميخر " + item.makhar; breakdown.append(line); });
   $("#nextRound").textContent=winner?"إغلاق النتائج":"ابدأ الجولة التالية";
-  $("#nextRound").classList.toggle("hidden",Boolean(winner));
-  $("#rematch").classList.toggle("hidden",!winner);
+  $("#nextRound").classList.toggle("hidden",Boolean(winner) || spectator);
+  $("#rematch").classList.toggle("hidden",!winner || spectator);
   $("#roundModal").classList.remove("hidden");
 }
 $("#create").addEventListener("click", createRoom);
@@ -384,6 +385,7 @@ $("#soundSetting").addEventListener("change", event => { soundOn=event.target.ch
 document.querySelectorAll("[data-reaction]").forEach(button => button.addEventListener("click", () => { if(socket?.readyState===WebSocket.OPEN) socket.send(JSON.stringify({type:"REACTION",value:button.dataset.reaction})); }));
 $("#soundToggle").addEventListener("click", () => { soundOn=!soundOn; $("#soundToggle").textContent=soundOn?"الصوت: يعمل":"الصوت: مكتوم"; if(soundOn) playSound("card"); });
 $("#join").addEventListener("click", joinRoom);
+$("#watch").addEventListener("click", watchRoom);
 $("#roomCode").addEventListener("input", event => {
   event.target.value = event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
 });
