@@ -120,3 +120,37 @@ test("public state hides other hands and the remaining deck", () => {
   assert.equal(view.players[1].hand.every(card => card.hidden), true);
   assert.equal(view.deck, undefined);
 });
+
+test("cards remain unique through every deal until the round ends", () => {
+  const game = newGame(["A", "B"]);
+  let moves = 0;
+  while (game.status === "playing" && moves < 60) {
+    const player = game.players[game.turn];
+    playCard(game, player.id, player.hand[0].id);
+    const all = [
+      ...game.deck,
+      ...game.table,
+      ...game.unclaimedTable,
+      ...game.players.flatMap(item => [...item.hand, ...item.captured])
+    ];
+    assert.equal(all.length, 54);
+    assert.equal(new Set(all.map(card => card.id)).size, 54);
+    moves++;
+  }
+  assert.equal(game.status, "finished");
+  assert.ok(moves > 8);
+});
+
+test("next round rotates dealer and starts with the recipient", () => {
+  let game = newGame(["A", "B", "C", "D"], 200, 0);
+  game.status = "finished";
+  game.result = { type: "round", winner: null };
+  game.players[0].score = 12;
+  game = (awaitNext => awaitNext)(game);
+  const { nextRound } = await import("../src/game.js");
+  const following = nextRound(game);
+  assert.equal(following.round, 2);
+  assert.equal(following.dealerIndex, 1);
+  assert.equal(following.turn, 2);
+  assert.equal(following.players[0].score, 12);
+});
