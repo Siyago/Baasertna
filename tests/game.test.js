@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { makeDeck, shuffle, cardPoints, newGame, playCard, scoreCapture, publicGameState } from "../src/game.js";
+import { makeDeck, shuffle, cardPoints, newGame, playCard, scoreCapture, publicGameState, nextRound } from "../src/game.js";
 
 test("deck has exactly 54 unique cards, including two distinct jokers", () => {
   const deck = makeDeck();
@@ -146,8 +146,6 @@ test("next round rotates dealer and starts with the recipient", () => {
   game.status = "finished";
   game.result = { type: "round", winner: null };
   game.players[0].score = 12;
-  game = (awaitNext => awaitNext)(game);
-  const { nextRound } = await import("../src/game.js");
   const following = nextRound(game);
   assert.equal(following.round, 2);
   assert.equal(following.dealerIndex, 1);
