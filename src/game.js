@@ -89,6 +89,11 @@ function finishRound(game) {
     game.unclaimedTable = game.table.splice(0);
   }
 
+  const breakdown = game.players.map(player => {
+    const cards = player.captured.reduce((sum, card) => sum + cardPoints(card), 0);
+    const basra = game.history.filter(move => move.playerId === player.id && move.basra).reduce((sum, move) => sum + (move.jokerBasra ? 100 : 10), 0);
+    return { playerId: player.id, cards, basra, makhar: Math.max(0, player.score - cards - basra) };
+  });
   const totals = game.teams.map(team => team.reduce((sum, id) => sum + game.players[id].score, 0));
   const winnerTeam = totals.findIndex(total => total >= game.target);
   const winnerPlayer = game.teams.length === game.players.length
@@ -96,10 +101,10 @@ function finishRound(game) {
     : -1;
   game.status = "finished";
   game.result = winnerTeam >= 0
-    ? { type: game.players.length === 4 ? "team" : "player", winner: game.players.length === 4 ? winnerTeam : game.teams[winnerTeam][0], totals }
+    ? { type: game.players.length === 4 ? "team" : "player", winner: game.players.length === 4 ? winnerTeam : game.teams[winnerTeam][0], totals, breakdown }
     : winnerPlayer >= 0
-      ? { type: "player", winner: winnerPlayer, totals }
-      : { type: "round", winner: null, totals };
+      ? { type: "player", winner: winnerPlayer, totals, breakdown }
+      : { type: "round", winner: null, totals, breakdown };
 }
 
 export function playCard(game, playerId, cardId) {
