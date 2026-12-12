@@ -110,7 +110,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   font: 700 25px Georgia, serif; animation: deal-in .22s ease-out;
 }
 .playing-card.red, .hand-card.red { color: #b51d37; }
-.stack-card { margin-inline: -3px; transform: translateY(calc(var(--stack-index, 0) * 1px)); }
+.stack-card { width: 56px; height: 84px; margin-inline: -12px; font-size: 18px; position: relative; }
 .stack-count {
   color: #fff0c7; font-weight: 800; font-size: 17px;
   padding: 8px 11px; border: 1px solid #d6b36a88;
@@ -138,6 +138,7 @@ footer span { color: var(--gold); }
   .panel { padding: 20px; }
   .table { padding: 15px 10px; min-height: 365px; }
   .playing-card, .back { width: 70px; height: 104px; }
+  .stack-card { width: 42px; height: 65px; margin-inline: -10px; font-size: 14px; }
   .hand-card { width: 58px; height: 88px; font-size: 18px; }
   .player-chip { min-width: 112px; padding: 8px 10px; }
 }
