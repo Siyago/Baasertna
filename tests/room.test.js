@@ -71,3 +71,23 @@ test("room rejects invalid player tokens and extra players", async () => {
   }));
   assert.equal(extra.status, 409);
 });
+
+
+test("spectators can join a live room with a read-only authenticated view", async () => {
+  const ctx = makeContext();
+  const room = new GameRoom(ctx, {});
+  const created = await (await room.fetch(post("https://game.test/room/WATCH1", {
+    action: "create", name: "أحمد", playerCount: 2, target: 100
+  }))).json();
+  await room.fetch(post("https://game.test/room/WATCH1", { action: "join", name: "خالد" }));
+  const watched = await room.fetch(post("https://game.test/room/WATCH1", { action: "watch" }));
+  assert.equal(watched.status, 200);
+  const spectator = await watched.json();
+  const stateResponse = await room.fetch(new Request(
+    `https://game.test/room/WATCH1/state?playerId=${encodeURIComponent(spectator.playerId)}&token=${spectator.token}`
+  ));
+  const state = await stateResponse.json();
+  assert.equal(state.viewerRole, "spectator");
+  assert.equal(state.game.players.every(player => player.hand.every(card => card.hidden)), true);
+  assert.equal(state.spectatorCount, 1);
+});
