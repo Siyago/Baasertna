@@ -4,48 +4,28 @@ function cardElement(tag, className, text) {
   if(text!==undefined) node.textContent=text;
   return node;
 }
-function courtFigure(rank, suit) {
-  const figure=cardElement("span","court-figure "+(rank==="Q"?"queen":rank==="K"?"king":"jack"));
-  const crown=cardElement("span","court-crown",rank==="Q"?"♕":rank==="K"?"♛":"♔");
-  const head=cardElement("span","court-head");
-  const hair=cardElement("span","court-hair");
-  const face=cardElement("span","court-face");
-  const eyes=cardElement("span","court-eyes","• •");
-  const nose=cardElement("span","court-nose");
-  const beard=cardElement("span","court-beard");
-  face.append(eyes,nose);
-  if(rank==="K") face.append(beard);
-  head.append(hair,face);
-  const collar=cardElement("span","court-collar");
-  const body=cardElement("span","court-body");
-  const jewel=cardElement("span","court-jewel",suit);
-  body.append(collar,jewel);
-  figure.append(crown,head,body);
-  return figure;
-}
 function fillCardFace(root, card) {
   root.classList.add("card-face");
+  if (card.suit === "♦" || card.suit === "♥") root.classList.add("red");
+  const corner=(bottom=false)=>{
+    const el=cardElement("span","card-corner"+(bottom?" bottom":""));
+    const rank=cardElement("b","",card.rank==="JOKER"?"★":card.rank);
+    const suit=cardElement("i","",card.rank==="JOKER"?"✦":card.suit);
+    el.append(rank,suit); return el;
+  };
   if (card.rank === "JOKER") {
     root.classList.add("joker-card");
-    const word=cardElement("span","joker-word","JOKER");
-    const art=cardElement("span","joker-art");
-    const hat=cardElement("span","joker-hat","♠");
-    const face=cardElement("span","joker-face");
-    face.append(cardElement("i","joker-eyes","•  •"),cardElement("i","joker-smile","⌣"));
-    const collar=cardElement("span","joker-collar","✦");
-    art.append(hat,face,collar);
-    const arabic=cardElement("small","joker-label","جوكر");
-    root.append(word,art,arabic); return;
+    const art=cardElement("img","face-art joker-art");
+    art.src="/cards/joker.svg"; art.alt="رسمة الجوكر";
+    root.append(art);
+    return;
   }
-  const corner=(bottom=false)=>{const el=cardElement("span","card-corner"+(bottom?" bottom":""));const rank=cardElement("b","",card.rank);const suit=cardElement("i","",card.suit);el.append(rank,suit);return el;};
-  if(card.suit==="♦"||card.suit==="♥") root.classList.add("red");
-  if(["J","Q","K"].includes(card.rank)) {
-    root.classList.add("court-card");
-    const center=cardElement("span","card-center court-center");
-    const upper=courtFigure(card.rank,card.suit);
-    const lower=courtFigure(card.rank,card.suit); lower.classList.add("inverted");
-    center.append(upper,cardElement("span","court-divider"),lower);
-    root.append(corner(),center,corner(true));
+  if (["J","Q","K"].includes(card.rank)) {
+    root.classList.add("court-card",card.rank.toLowerCase());
+    const art=cardElement("img","face-art court-art");
+    art.src="/cards/"+({J:"jack",Q:"queen",K:"king"}[card.rank])+".svg";
+    art.alt=({J:"الولد",Q:"البنت",K:"الملك"}[card.rank]);
+    root.append(corner(),art,corner(true));
     return;
   }
   const center=cardElement("span","card-center");
