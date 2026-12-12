@@ -163,3 +163,36 @@ footer span { color: var(--gold); }
 @keyframes modal-fade{from{opacity:0}to{opacity:1}}
 @keyframes dialog-rise{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* D — classic playing-card faces with a restrained royal finish */
+.card-face{position:relative;overflow:hidden;background:linear-gradient(145deg,#fffef8 0%,#f5edda 100%);border:1px solid #c8ad79;box-shadow:0 5px 14px #0006,inset 0 0 0 3px #fff,inset 0 0 0 4px #d6bd8b}
+.card-face::before{content:"";position:absolute;inset:5px;border:1px solid #d9c79f;border-radius:5px;pointer-events:none}
+.card-corner{position:absolute;top:8px;left:8px;z-index:2;display:flex;flex-direction:column;align-items:center;gap:0;line-height:.92;font-family:Georgia,serif}
+.card-corner b{font-size:17px;font-weight:800}
+.card-corner i{font-size:15px;font-style:normal}
+.card-corner.bottom{top:auto;left:auto;right:8px;bottom:8px;transform:rotate(180deg)}
+.card-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+.card-center b{font-size:43px;line-height:1;font-weight:400}
+.card-center small{font-family:Georgia,serif;font-size:19px;color:#a17c43;line-height:1.1}
+.card-face.red{color:#b51d37}
+.card-face:not(.red){color:#20252b}
+.card-face.court-card{background:linear-gradient(135deg,#fffdf4,#eadbbd 48%,#fffdf4);box-shadow:0 5px 14px #0006,inset 0 0 0 3px #fff,inset 0 0 0 5px #c8a35e}
+.court-card .card-center{inset:18px;border:1px solid #d0b474;border-radius:5px;background:repeating-linear-gradient(135deg,#fff8e8,#fff8e8 8px,#f3e7cd 8px,#f3e7cd 10px)}
+.court-card .card-center b{font-size:39px;text-shadow:1px 1px #fff}
+.joker-card{background:radial-gradient(circle at center,#fff8e6,#ead7b4);border:2px solid #c49a50;color:#542039;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.joker-card::before{content:"";position:absolute;inset:5px;border:1px solid #bd954d;border-radius:5px}
+.joker-word{font:800 10px Georgia,serif;letter-spacing:2px;color:#8b6233}
+.joker-star{font-size:38px;line-height:1;color:#9b2443;text-shadow:1px 2px #d9b96e}
+.joker-card small{font:700 12px Tajawal,sans-serif;color:#4a2130}
+.hand-card.card-face{padding:0}
+.stack-card.card-face{width:56px;height:84px}
+.stack-card .card-corner{top:5px;left:5px}
+.stack-card .card-corner b{font-size:11px}
+.stack-card .card-corner i{font-size:10px}
+.stack-card .card-corner.bottom{top:auto;left:auto;right:5px;bottom:5px}
+.stack-card .card-center b{font-size:28px}
+.stack-card .card-center small{font-size:12px}
+.stack-card.joker-card .joker-star{font-size:24px}
+.stack-card.joker-card .joker-word{font-size:7px}
+.stack-card.joker-card small{font-size:9px}
+@media(max-width:560px){.stack-card.card-face{width:42px;height:65px}.stack-card .card-center b{font-size:22px}}
