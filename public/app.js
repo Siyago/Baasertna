@@ -1,4 +1,4 @@
-let soundOn = true;
+let soundOn = false;
 let audioContext = null;
 let lastSoundHistory = 0;
 function playSound(kind) {
@@ -142,7 +142,6 @@ function renderPlayers(state, game) {
     name.textContent = player.name;
     const detail = document.createElement("small");
     if (gamePlayer && game?.players.length === 4) {
-      const teamTotal = game.teams[gamePlayer.team].reduce((sum, id) => sum + game.players[id].score, 0);
       detail.textContent = `${gamePlayer.hand.length} أوراق`;
     } else {
       detail.textContent = gamePlayer ? `${gamePlayer.hand.length} أوراق` : "بانتظار بدء اللعب";
