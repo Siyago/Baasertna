@@ -27,31 +27,18 @@ function fillCardFace(root, card) {
   root.classList.add("card-face");
   if (card.rank === "JOKER") {
     root.classList.add("joker-card");
-    const word=cardElement("span","joker-word","JOKER");
-    const art=cardElement("span","joker-art");
-    const hat=cardElement("span","joker-hat","♠");
-    const face=cardElement("span","joker-face");
-    face.append(cardElement("i","joker-eyes","•  •"),cardElement("i","joker-smile","⌣"));
-    const collar=cardElement("span","joker-collar","✦");
-    art.append(hat,face,collar);
-    const arabic=cardElement("small","joker-label","جوكر");
-    root.append(word,art,arabic); return;
+    const word=document.createElement("span"); word.className="joker-word"; word.textContent="JOKER";
+    const star=document.createElement("span"); star.className="joker-star"; star.textContent="★";
+    const arabic=document.createElement("small"); arabic.textContent="جوكر";
+    root.append(word,star,arabic); return;
   }
-  const corner=(bottom=false)=>{const el=cardElement("span","card-corner"+(bottom?" bottom":""));const rank=cardElement("b","",card.rank);const suit=cardElement("i","",card.suit);el.append(rank,suit);return el;};
-  if(card.suit==="♦"||card.suit==="♥") root.classList.add("red");
-  if(["J","Q","K"].includes(card.rank)) {
-    root.classList.add("court-card");
-    const center=cardElement("span","card-center court-center");
-    const upper=courtFigure(card.rank,card.suit);
-    const lower=courtFigure(card.rank,card.suit); lower.classList.add("inverted");
-    center.append(upper,cardElement("span","court-divider"),lower);
-    root.append(corner(),center,corner(true));
-    return;
-  }
-  const center=cardElement("span","card-center");
-  const pip=cardElement("b","",card.suit);
-  const flourish=cardElement("small","",card.rank==="A"?"✦":card.rank);
+  const corner=(bottom=false)=>{const el=document.createElement("span");el.className="card-corner"+(bottom?" bottom":"");const rank=document.createElement("b");rank.textContent=card.rank;const suit=document.createElement("i");suit.textContent=card.suit;el.append(rank,suit);return el;};
+  const center=document.createElement("span"); center.className="card-center";
+  const pip=document.createElement("b"); pip.textContent=card.suit;
+  const flourish=document.createElement("small"); flourish.textContent=card.rank==="A"?"✦":card.rank==="J"?"♜":card.rank==="Q"?"❧":card.rank==="K"?"♛":card.rank;
   center.append(flourish,pip);
+  if(card.suit==="♦"||card.suit==="♥") root.classList.add("red");
+  if(["J","Q","K"].includes(card.rank)) root.classList.add("court-card");
   root.append(corner(),center,corner(true));
 }
 
